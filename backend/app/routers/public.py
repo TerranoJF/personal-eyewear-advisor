@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import AdvisorSession, Product
-from ..schemas import ProductOut, SessionOut
+from ..schemas import PreferencesIn, ProductOut, SessionOut
 
 router = APIRouter(prefix="/api")
 
@@ -74,6 +74,15 @@ def create_session(db: Session = Depends(get_db)):
     db.add(s)
     db.commit()
     return SessionOut(session_id=s.id)
+
+
+@router.put("/sessions/{session_id}/preferences", status_code=204)
+def save_preferences(session_id: str, data: PreferencesIn, db: Session = Depends(get_db)):
+    s = db.get(AdvisorSession, session_id)
+    if s is None:
+        raise HTTPException(404, "Sesi tidak ditemukan")
+    s.preferences = data.model_dump()
+    db.commit()
 
 
 @router.post("/recommendations")

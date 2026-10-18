@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingState from '@/components/ui/LoadingState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import FeaturedCard from '@/components/product/FeaturedCard.vue'
 import { colorHex } from '@/data/categories'
@@ -10,7 +12,8 @@ import { recommend } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
 import type { FaceShape } from '@/types'
 
-const { publicFrames } = useFrames()
+const { publicFrames, loading, error, loadPublic } = useFrames()
+onMounted(loadPublic)
 const featured = computed(() => publicFrames.value.filter((f) => f.featured).slice(0, 4))
 
 const steps = [
@@ -109,7 +112,9 @@ const sim = computed(() =>
         <div><p class="eyebrow">Koleksi unggulan</p><h2 class="mt-2 text-3xl sm:text-4xl">Koleksi Pilihan</h2></div>
         <p class="flex flex-wrap items-center gap-3 text-xs text-muted">Tersedia coba virtual & konsultasi <RouterLink to="/frames" class="inline-flex items-center gap-1 font-semibold text-brown hover:underline">Lihat Semua Koleksi <AppIcon name="chevron-right" :size="13" /></RouterLink></p>
       </div>
-      <div class="mt-8 grid grid-cols-1 gap-5 min-[560px]:grid-cols-2 lg:grid-cols-4">
+      <ErrorState v-if="error" class="mt-8" :message="error" @retry="loadPublic" />
+      <LoadingState v-else-if="loading && !featured.length" label="Memuat koleksi…" />
+      <div v-else class="mt-8 grid grid-cols-1 gap-5 min-[560px]:grid-cols-2 lg:grid-cols-4">
         <FeaturedCard v-for="f in featured" :key="f.id" :frame="f" />
       </div>
     </div>

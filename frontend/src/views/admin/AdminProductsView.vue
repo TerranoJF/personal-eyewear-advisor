@@ -8,10 +8,11 @@ import SmartImage from '@/components/ui/SmartImage.vue'
 import ProductFormModal from '@/components/product/ProductFormModal.vue'
 import { COLORS, FACE_SHAPES, STYLES, colorHex, joinLabels } from '@/data/categories'
 import { frameImage, rupiah } from '@/data/format'
+import { USE_API } from '@/services/api'
 import { useFrames } from '@/stores/framesStore'
 import type { Frame } from '@/types'
 
-const { catalog, byStatus, add, update, remove, setStatus, reset } = useFrames()
+const { catalog, byStatus, add, update, remove, setStatus, canReset, reset } = useFrames()
 const PER = 5
 const q = ref(''); const status = ref(''); const style = ref(''); const brand = ref('')
 const page = ref(1)
@@ -45,9 +46,22 @@ const faceDist = computed(() => FACE_SHAPES.map((s) => { const n = catalog.value
 function notify(m: string) { toast.value = m; clearTimeout(timer); timer = setTimeout(() => (toast.value = ''), 2500) }
 function openAdd() { editing.value = null; formOpen.value = true }
 function openEdit(f: Frame) { editing.value = f; formOpen.value = true }
-function save(d: Omit<Frame, 'id'>) { if (editing.value) { update(editing.value.id, d); notify('Produk diperbarui') } else { add(d); notify('Produk ditambahkan') } formOpen.value = false }
-function confirmDelete() { if (!deleting.value) return; remove(deleting.value.id); deleting.value = null; notify('Produk dihapus') }
-function toggle(f: Frame) { const on = f.status !== 'active'; setStatus(f.id, on ? 'active' : 'inactive'); notify(on ? 'Produk diaktifkan' : 'Produk dinonaktifkan') }
+// Semua aksi ubah data bersifat async (memanggil API). Jika gagal, tampilkan pesan dan biarkan dialog terbuka.
+async function save(d: Omit<Frame, 'id'>) {
+  try {
+    if (editing.value) { await update(editing.value.id, d); notify('Produk diperbarui') } else { await add(d); notify('Produk ditambahkan') }
+    formOpen.value = false
+  } catch (e) { notify((e as Error).message) }
+}
+async function confirmDelete() {
+  if (!deleting.value) return
+  try { await remove(deleting.value.id); notify('Produk dihapus') } catch (e) { notify((e as Error).message) }
+  deleting.value = null
+}
+async function toggle(f: Frame) {
+  const on = f.status !== 'active'
+  try { await setStatus(f.id, on ? 'active' : 'inactive'); notify(on ? 'Produk diaktifkan' : 'Produk dinonaktifkan') } catch (e) { notify((e as Error).message) }
+}
 function clearFilters() { q.value = ''; status.value = ''; style.value = ''; brand.value = '' }
 
 function downloadCsv() {
@@ -124,8 +138,8 @@ const stockText = (f: Frame) => (f.stock === 0 ? 'RESTOCK LAB (0 PCS)' : f.stock
       <section class="panel p-6"><div class="flex justify-between"><p class="eyebrow">Rekomendasi morfologi</p><AppIcon name="face" :size="20" /></div><h2 class="mt-2 text-3xl">Kesesuaian Bentuk Wajah</h2><p class="mt-2 text-sm text-muted">Sebaran katalog saat ini berdasarkan bentuk wajah yang cocok.</p>
         <ul class="mt-5 space-y-3"><li v-for="d in faceDist" :key="d.label"><div class="flex justify-between text-sm"><span>{{ d.label }}</span><span class="font-mono text-xs font-semibold">{{ d.pct }}% ({{ d.n }} Frame)</span></div><div class="mt-1 h-1.5 rounded-full bg-sand"><div class="h-full rounded-full bg-brown" :style="{ width: d.pct + '%' }" /></div></li></ul></section>
       <section class="panel p-6"><div class="flex justify-between"><p class="eyebrow !text-ink">Sinkronisasi toko</p><AppIcon name="laptop" :size="20" /></div><h2 class="mt-2 text-3xl">Koneksi Saluran Checkout</h2><p class="mt-2 text-sm text-muted">Pembaruan status di sini otomatis mengatur tombol checkout di etalase pembeli.</p>
-        <div class="mt-5 space-y-2 rounded-lg bg-sand p-3 text-xs"><p class="flex items-center justify-between"><span class="caps !text-[10px]">Status API storefront</span><span class="rounded bg-sage px-2 py-1 font-mono font-semibold text-sageink">Mode demo</span></p><p class="flex items-center justify-between"><span class="caps !text-[10px]">Sumber data</span><span class="font-mono font-semibold">Data statis lokal</span></p></div>
-        <BaseButton variant="secondary" block class="mt-4" @click="reset(); notify('Data dikembalikan ke contoh awal')"><AppIcon name="refresh" :size="15" />Reset data contoh</BaseButton></section>
+        <div class="mt-5 space-y-2 rounded-lg bg-sand p-3 text-xs"><p class="flex items-center justify-between"><span class="caps !text-[10px]">Status API storefront</span><span class="rounded bg-sage px-2 py-1 font-mono font-semibold text-sageink">{{ USE_API ? 'Terhubung' : 'Mode statis' }}</span></p><p class="flex items-center justify-between"><span class="caps !text-[10px]">Sumber data</span><span class="font-mono font-semibold">{{ USE_API ? 'Backend FastAPI' : 'Data statis lokal' }}</span></p></div>
+        <BaseButton v-if="canReset" variant="secondary" block class="mt-4" @click="reset(); notify('Data dikembalikan ke contoh awal')"><AppIcon name="refresh" :size="15" />Reset data contoh</BaseButton></section>
       <section class="panel p-6"><div class="flex justify-between"><p class="eyebrow !text-ink">Panduan visual</p><AppIcon name="camera" :size="20" /></div><h2 class="mt-2 text-3xl">Standar Fotografi Katalog</h2><p class="mt-2 text-sm text-muted">Pastikan spesifikasi foto berikut dipenuhi saat mengunggah:</p>
         <ul class="mt-4 space-y-3 text-sm"><li v-for="t in ['Latar belakang netral hangat (Warm Ivory #FAF8F5).', 'Rasio sudut 3/4 frontal dengan shadow halus 5%.', 'Resolusi minimal 1600 × 1200 px tanpa watermark.']" :key="t" class="flex gap-2"><AppIcon name="check" :size="16" class="mt-0.5" />{{ t }}</li></ul></section>
     </div>

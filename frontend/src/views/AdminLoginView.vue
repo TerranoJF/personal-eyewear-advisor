@@ -4,6 +4,7 @@ import { useRouter, RouterLink } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
+import { USE_API } from '@/services/api'
 import { useAuth } from '@/services/auth'
 
 const router = useRouter()
@@ -48,8 +49,11 @@ function fillDemo() { email.value = demo.email; password.value = demo.password }
       <p v-if="error" class="mt-4 text-sm text-danger" role="alert">{{ error }}</p>
       <BaseButton type="submit" block size="lg" class="mt-6" :disabled="busy">{{ busy ? 'Memproses…' : 'Masuk ke Panel Admin' }} <AppIcon v-if="!busy" name="arrow-right" :size="16" /></BaseButton>
 
-      <button type="button" class="mt-8 flex w-full items-center gap-3 rounded-lg bg-sand px-4 py-3 text-left text-xs text-muted" @click="fillDemo"><AppIcon name="info" :size="16" class="text-brown" /><span class="tracking-wider">Kredensial demo:</span><span class="ml-auto rounded bg-white px-2 py-1 font-mono text-[11px] font-semibold text-ink">{{ demo.email }} / {{ demo.password }}</span></button>
-      <p class="mt-2 text-center text-[10px] text-muted">Login demo (palsu), belum terhubung backend. Klik kotak di atas untuk mengisi otomatis.</p>
+      <template v-if="!USE_API">
+        <button type="button" class="mt-8 flex w-full items-center gap-3 rounded-lg bg-sand px-4 py-3 text-left text-xs text-muted" @click="fillDemo"><AppIcon name="info" :size="16" class="text-brown" /><span class="tracking-wider">Kredensial demo:</span><span class="ml-auto rounded bg-white px-2 py-1 font-mono text-[11px] font-semibold text-ink">{{ demo.email }} / {{ demo.password }}</span></button>
+        <p class="mt-2 text-center text-[10px] text-muted">Mode statis: login palsu, tidak terhubung backend. Klik kotak di atas untuk mengisi otomatis.</p>
+      </template>
+      <!-- <p v-else class="mt-8 rounded-lg bg-sand px-4 py-3 text-center text-xs text-muted">Masuk dengan akun admin yang diatur di file <span class="font-mono">.env</span> backend (ADMIN_EMAIL dan ADMIN_PASSWORD).</p> -->
 
       <RouterLink to="/" class="mt-6 flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider text-brown"><AppIcon name="arrow-left" :size="14" />Kembali ke toko online</RouterLink>
       <p class="mt-5 flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted"><AppIcon name="shield" :size="12" />Internal security v2.4</p>

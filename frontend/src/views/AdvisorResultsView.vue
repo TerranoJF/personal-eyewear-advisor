@@ -32,6 +32,7 @@ function apply() {
   if (!prefs.value || !draft.value.usages.length) return
   prefs.value = { ...prefs.value, ...draft.value, usages: [...draft.value.usages] }
   results.value = recommend(frames.value, prefs.value)
+  // void adv.syncSession(prefs.value)
   sel.value = 0; applied.value = true
   setTimeout(() => (applied.value = false), 2500)
   window.scrollTo({ top: 0, behavior: 'smooth' })

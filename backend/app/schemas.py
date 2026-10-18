@@ -66,3 +66,13 @@ class TokenOut(BaseModel):
 
 class SessionOut(BaseModel):
     session_id: str
+ 
+ 
+class PreferencesIn(BaseModel):
+    """Preferensi advisor yang disimpan pada advisor_session (UC-02)."""
+    face_shape: str
+    usages: list[str] = Field(min_length=1)
+    style: str
+    color: str
+    budget: int = Field(ge=0, le=4)
+ 

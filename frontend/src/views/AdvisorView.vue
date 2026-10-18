@@ -14,13 +14,15 @@ const router = useRouter()
 const adv = useAdvisor()
 const { state } = adv
 const busy = ref(false)
+const errorMsg = ref('')
 
 async function submit() {
   if (!adv.complete.value) return
   busy.value = true
-  await new Promise((r) => setTimeout(r, 900)) // simulasi proses kalkulasi
-  adv.calculate()
+  errorMsg.value = ''
+  const ok = await adv.calculate()
   busy.value = false
+  if (!ok) { errorMsg.value = 'Gagal menghitung rekomendasi.'; return }
   router.push({ name: 'advisor-results' })
 }
 
@@ -148,7 +150,8 @@ const tabs = [
             <div v-for="r in adv.profile.value" :key="r.k" class="flex justify-between gap-4"><dt class="caps !text-[10px]">{{ r.k }}:</dt><dd class="text-right font-medium">{{ r.v }}</dd></div>
           </dl>
           <BaseButton block size="lg" class="mt-6" :disabled="!adv.complete.value || busy" @click="submit">{{ busy ? 'Menghitung…' : 'Hitung Rekomendasi Frame' }} <AppIcon v-if="!busy" name="arrow-right" :size="16" /></BaseButton>
-          <p class="mt-2 text-center text-[10px] uppercase tracking-wider text-muted">{{ adv.complete.value ? 'Proses kalkulasi membutuhkan ~1 detik' : 'Lengkapi foto dan semua preferensi' }}</p>
+          <p class="mt-2 text-center text-[10px] uppercase tracking-wider text-muted">{{ adv.complete.value ? 'Rekomendasi dihitung dari katalog aktif terbaru' : 'Lengkapi foto dan semua preferensi' }}</p>
+          <p v-if="errorMsg" class="mt-3 text-center text-sm text-danger" role="alert">{{ errorMsg }}</p>
         </section>
       </aside>
     </div>

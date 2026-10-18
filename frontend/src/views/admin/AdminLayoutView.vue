@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingState from '@/components/ui/LoadingState.vue'
 import { useAuth } from '@/services/auth'
 import { useFrames } from '@/stores/framesStore'
 
 const route = useRoute()
 const router = useRouter()
 const { logout } = useAuth()
-const { byStatus } = useFrames()
+const { frames, loading, error, byStatus, loadAdmin } = useFrames()
+onMounted(loadAdmin) // panel admin memuat semua status produk
 const open = ref(false)
 watch(() => route.fullPath, () => (open.value = false))
 
@@ -48,7 +51,11 @@ function doLogout() { logout(); router.push({ name: 'admin-login' }) }
           <button class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm" @click="doLogout"><AppIcon name="logout" :size="18" />Keluar</button>
         </nav>
       </header>
-      <div class="px-4 py-6 sm:px-8 sm:py-8"><RouterView /></div>
+      <div class="px-4 py-6 sm:px-8 sm:py-8">
+        <ErrorState v-if="error" :message="error" @retry="loadAdmin" />
+        <LoadingState v-else-if="loading && !frames.length" label="Memuat data katalog…" />
+        <RouterView v-else />
+      </div>
     </div>
   </div>
 </template>

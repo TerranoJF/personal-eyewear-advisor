@@ -42,12 +42,16 @@ const done = computed(() => state.value.filter(Boolean).length)
 const canPublish = computed(() => !!selected.value && done.value === items.length && selected.value.status !== 'active')
 
 function notify(m: string) { toast.value = m; clearTimeout(timer); timer = setTimeout(() => (toast.value = ''), 2500) }
-function publish() { const f = selected.value; if (!f || !canPublish.value) return; setStatus(f.id, 'active', ''); notify(`${f.name} diterbitkan ke katalog`) }
-function revise() {
+async function publish() {
+  const f = selected.value
+  if (!f || !canPublish.value) return
+  try { await setStatus(f.id, 'active', ''); notify(`${f.name} diterbitkan ke katalog`) } catch (e) { notify((e as Error).message) }
+}
+async function revise() {
   const f = selected.value
   if (!f) return
   if (!note.value.trim()) { notify('Tulis catatan revisi untuk mitra terlebih dahulu'); return }
-  setStatus(f.id, 'revision', note.value.trim()); notify('Ditandai perlu revisi')
+  try { await setStatus(f.id, 'revision', note.value.trim()); notify('Ditandai perlu revisi') } catch (e) { notify((e as Error).message) }
 }
 const chipFor = (f: Frame) => f.status === 'revision' ? { t: 'Perlu Revisi', c: 'bg-danger/10 text-danger' } : f.status === 'pending' ? { t: 'Menunggu Verifikasi', c: 'bg-peach text-brown-dark' } : { t: f.status === 'active' ? 'Terbit' : 'Nonaktif', c: 'bg-sage text-sageink' }
 </script>

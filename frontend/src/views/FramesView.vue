@@ -3,14 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import FrameCard from '@/components/product/FrameCard.vue'
 import { COLORS, FACE_SHAPES, STYLES } from '@/data/categories'
 import { useFrames } from '@/stores/framesStore'
 
-const { publicFrames } = useFrames()
-const loading = ref(true)
-onMounted(() => setTimeout(() => (loading.value = false), 300)) // simulasi fetch API
+const { publicFrames, loading, error, loadPublic } = useFrames()
+onMounted(loadPublic)
 
 const q = ref('')
 const sort = ref('populer')
@@ -74,7 +74,8 @@ function reset() { q.value = ''; face.value = ''; style.value = ''; color.value 
       </div>
     </section>
 
-    <LoadingState v-if="loading" label="Memuat katalog…" />
+    <ErrorState v-if="error" class="mt-8" :message="error" @retry="loadPublic" />
+    <LoadingState v-else-if="loading && !publicFrames.length" label="Memuat katalog…" />
     <div v-else-if="list.length" class="mt-8 grid grid-cols-1 gap-5 min-[560px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <FrameCard v-for="f in list" :key="f.id" :frame="f" />
     </div>

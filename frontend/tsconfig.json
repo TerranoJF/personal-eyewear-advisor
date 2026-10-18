@@ -11,6 +11,7 @@
     "esModuleInterop": true,
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
+    "ignoreDeprecations": "6.0",
     "noEmit": true,
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] },

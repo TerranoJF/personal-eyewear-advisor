@@ -2,6 +2,7 @@ import time
 from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -13,6 +14,15 @@ router = APIRouter(prefix="/api/admin")
 
 _fails: dict[str, list[float]] = defaultdict(list)
 MAX_FAILS, WINDOW = 5, 300  # 5 gagal / 5 menit
+
+
+def _commit(db: Session):
+    """Commit; SKU yang sudah dipakai produk lain dijawab 409 (bukan error 500)."""
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "SKU sudah digunakan produk lain")
 
 
 @router.post("/login", response_model=TokenOut)
@@ -41,7 +51,7 @@ def list_all(status: str | None = None, db: Session = Depends(get_db), _: AdminU
 def create(data: ProductIn, db: Session = Depends(get_db), _: AdminUser = Depends(current_admin)):
     p = Product(**data.model_dump())
     db.add(p)
-    db.commit()
+    _commit(db)
     db.refresh(p)
     return p
 
@@ -53,7 +63,7 @@ def update(frame_id: int, data: ProductIn, db: Session = Depends(get_db), _: Adm
         raise HTTPException(404, "Produk tidak ditemukan")
     for k, v in data.model_dump().items():
         setattr(p, k, v)
-    db.commit()
+    _commit(db)
     db.refresh(p)
     return p
 

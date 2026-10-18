@@ -1,21 +1,42 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingState from '@/components/ui/LoadingState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import { BUDGETS, FACE_SHAPES, colorHex, joinLabels } from '@/data/categories'
 import { frameImage, rupiah } from '@/data/format'
 import { scoreFrame } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
+import type { Frame } from '@/types'
 
 const props = defineProps<{ id: string }>()
-const { getById, publicFrames } = useFrames()
-const frame = computed(() => { const f = getById(Number(props.id)); return f && f.status === 'active' ? f : undefined })
+const { publicFrames, fetchOne, loadPublic } = useFrames()
+const frame = ref<Frame | null>(null)
+const busy = ref(true)
+const failure = ref('')
 
 const shot = ref(0)
 const variant = ref(0)
-watch(() => props.id, () => { shot.value = 0; variant.value = 0 })
+
+// Detail dari GET /api/frames/{id}; daftar aktif dimuat untuk bagian "frame serupa".
+async function load() {
+  busy.value = true
+  failure.value = ''
+  frame.value = null
+  try {
+    const [f] = await Promise.all([fetchOne(Number(props.id)), loadPublic()])
+    frame.value = f
+  } catch (e) {
+    failure.value = (e as Error).message
+  } finally {
+    busy.value = false
+  }
+}
+onMounted(load)
+watch(() => props.id, () => { shot.value = 0; variant.value = 0; load() })
 
 const variants = computed(() => frame.value?.variants?.length ? frame.value.variants : frame.value ? [{ name: frame.value.colorName, hex: colorHex(frame.value.color) }] : [])
 const thumbs = ['Tampak depan', 'Samping bridge', 'Saat dipakai']
@@ -43,7 +64,9 @@ const specs = computed(() => frame.value ? [
       <RouterLink to="/" class="hover:text-ink">Beranda</RouterLink> / <RouterLink to="/frames" class="hover:text-ink">Katalog Frame</RouterLink> / <span class="font-semibold text-ink">{{ frame?.name ?? 'Produk' }}</span>
     </nav>
 
-    <EmptyState v-if="!frame" class="mt-6" title="Produk tidak tersedia" hint="Frame ini tidak ditemukan atau sedang tidak aktif."><BaseButton to="/frames">Lihat katalog</BaseButton></EmptyState>
+    <LoadingState v-if="busy" class="mt-6" label="Memuat detail produk…" />
+    <ErrorState v-else-if="failure" class="mt-6" :message="failure" @retry="load" />
+    <EmptyState v-else-if="!frame" class="mt-6" title="Produk tidak tersedia" hint="Frame ini tidak ditemukan atau sedang tidak aktif."><BaseButton to="/frames">Lihat katalog</BaseButton></EmptyState>
 
     <div v-else class="mt-6 grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
       <!-- Galeri -->
