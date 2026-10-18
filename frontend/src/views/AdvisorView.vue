@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import SmartImage from '@/components/ui/SmartImage.vue'
+import GlassesArt from '@/components/product/GlassesArt.vue'
+import PhotoDropzone from '@/components/advisor/PhotoDropzone.vue'
+import { SAMPLE_MODELS, useAdvisor } from '@/composables/useAdvisor'
+import { BUDGETS, COLORS, FACE_SHAPES, STYLES, STYLE_ART, USAGES } from '@/data/categories'
+import { WEIGHTS } from '@/services/recommend'
+
+const router = useRouter()
+const adv = useAdvisor()
+const { state } = adv
+const busy = ref(false)
+
+async function submit() {
+  if (!adv.complete.value) return
+  busy.value = true
+  await new Promise((r) => setTimeout(r, 900)) // simulasi proses kalkulasi
+  adv.calculate()
+  busy.value = false
+  router.push({ name: 'advisor-results' })
+}
+
+const weights = [
+  { k: 'Kecocokan wajah', v: WEIGHTS.face, c: 'bg-ink' }, { k: 'Gaya frame', v: WEIGHTS.style, c: 'bg-ink' },
+  { k: 'Penggunaan', v: WEIGHTS.usage, c: 'bg-brown' }, { k: 'Anggaran', v: WEIGHTS.budget, c: 'bg-brown' }, { k: 'Warna', v: WEIGHTS.color, c: 'bg-stone' },
+]
+const tabs = [
+  { n: '01', t: 'Foto wajah', done: () => adv.photoDone.value },
+  { n: '02', t: 'Preferensi gaya', done: () => adv.prefsDone.value },
+  { n: '03', t: 'Rekomendasi', done: () => false },
+]
+</script>
+
+<template>
+  <div class="container-page py-8">
+    <p class="eyebrow">Geometri wajah & panduan gaya</p>
+    <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div><h1 class="text-4xl sm:text-5xl">Konsultasi Pemilihan Frame</h1><p class="mt-3 text-sm text-muted">Unggah foto wajah dan tentukan preferensi Anda untuk kalkulasi rekomendasi frame yang ideal.</p></div>
+      <div class="flex items-center gap-4"><div class="text-right"><p class="caps !text-[10px]">Tahap konsultasi</p><p class="font-medium">Tahap {{ adv.stepsDone.value }} dari 2 Selesai</p></div><span class="grid h-12 w-12 place-items-center rounded-lg bg-sand font-display text-lg">{{ adv.progress.value }}%</span></div>
+    </div>
+
+    <ol class="mt-6 grid grid-cols-3 gap-3" aria-label="Langkah konsultasi">
+      <li v-for="(t, i) in tabs" :key="t.n">
+        <div class="h-0.5 rounded-full" :class="t.done() ? 'bg-ink' : i === adv.stepsDone.value ? 'bg-brown' : 'bg-stone'" />
+        <p class="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-[10px] font-semibold uppercase tracking-wider"><span :class="t.done() || i === adv.stepsDone.value ? '' : 'text-muted'">{{ t.n }} {{ t.t }}</span><span class="font-normal normal-case text-muted">{{ t.done() ? 'Selesai' : i === adv.stepsDone.value ? 'Aktif' : 'Menunggu' }}</span></p>
+      </li>
+    </ol>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div class="space-y-6">
+        <!-- Foto -->
+        <section class="panel p-5 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider"><AppIcon name="scan" :size="12" />Geometri wajah</span><span class="inline-flex items-center gap-1.5 rounded bg-sage px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-sageink"><span class="h-1.5 w-1.5 rounded-full bg-sageink" />Privasi terjaga</span></div>
+          <h2 class="mt-3 text-3xl">Foto Wajah Anda</h2>
+          <p class="mt-1 max-w-lg text-sm text-muted">Foto Anda hanya dipakai untuk pratinjau di peramban dan tidak diunggah ke server pada versi demo ini.</p>
+
+          <div class="mt-6 grid gap-5 md:grid-cols-2">
+            <div>
+              <PhotoDropzone @picked="adv.setPhoto" />
+              <p class="caps mt-5">Contoh model wajah</p>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <button v-for="m in SAMPLE_MODELS" :key="m.key" class="flex items-center justify-between gap-2 rounded-lg bg-sand px-3 py-2.5 text-left text-xs hover:bg-stone" :aria-pressed="state.sample === m.src" @click="adv.useSample(m.key)">{{ m.label }}<span class="grid h-4 w-4 place-items-center rounded-full border" :class="state.sample === m.src ? 'border-ink bg-ink text-white' : 'border-stone'"><AppIcon v-if="state.sample === m.src" name="check" :size="10" /></span></button>
+              </div>
+              <p class="mt-4 flex gap-2 rounded-lg bg-sand px-3 py-2.5 text-xs text-muted"><AppIcon name="lock" :size="14" class="mt-0.5" />Foto hanya diproses sementara di browser dan tidak disimpan di server.</p>
+            </div>
+
+            <div class="rounded-xl bg-sand p-3">
+              <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-stone">
+                <SmartImage v-if="adv.previewSrc.value" :src="adv.previewSrc.value" alt="Pratinjau foto wajah" shape="round" />
+                <div v-else class="grid h-full place-items-center px-8 text-center text-sm text-muted">Belum ada foto. Unggah foto atau pilih contoh model.</div>
+                <span v-if="adv.previewSrc.value" class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/70 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"><span class="h-1.5 w-1.5 rounded-full bg-peach" />Pratinjau foto</span>
+                <button v-if="adv.previewSrc.value" class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-white/90" aria-label="Hapus foto" @click="adv.clearPhoto"><AppIcon name="x" :size="14" /></button>
+              </div>
+              <div class="mt-3 rounded-lg bg-white p-3">
+                <p class="caps !text-[10px]">Bentuk wajah</p>
+                <div class="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Bentuk wajah">
+                  <button v-for="s in FACE_SHAPES" :key="s.value" role="radio" :aria-checked="state.faceShape === s.value" class="chip !px-3 !py-1.5" :class="{ 'chip-on': state.faceShape === s.value }" @click="state.faceShape = s.value">{{ s.label }}</button>
+                </div>
+                <p class="mt-2 text-[11px] leading-snug text-muted">Analisis otomatis belum aktif. Pilih bentuk wajah yang paling mirip dengan Anda.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Preferensi -->
+        <section class="panel p-5 sm:p-8">
+          <span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider"><AppIcon name="sliders" :size="12" />Preferensi personal</span>
+          <h2 class="mt-3 text-3xl">Preferensi & Kebutuhan Gaya</h2>
+          <p class="mt-1 text-sm text-muted">Tentukan aktivitas harian, siluet bingkai, warna favorit, serta anggaran Anda.</p>
+
+          <fieldset class="mt-8">
+            <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori A: Penggunaan</span><span class="caps !text-[10px] !text-brown">Dapat pilih lebih dari satu</span></legend>
+            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <button v-for="u in USAGES" :key="u.value" type="button" :aria-pressed="state.usages.includes(u.value)" class="rounded-lg px-2 py-4 text-center transition-colors" :class="state.usages.includes(u.value) ? 'bg-ink text-white' : 'bg-sand hover:bg-stone'" @click="adv.toggleUsage(u.value)">
+                <span class="mx-auto grid h-8 w-8 place-items-center rounded-lg" :class="state.usages.includes(u.value) ? 'bg-white/15' : 'bg-white'"><AppIcon :name="u.icon" :size="16" /></span>
+                <span class="mt-2 block text-sm font-medium">{{ u.label }}</span><span class="mt-0.5 block text-[9px] font-semibold uppercase tracking-wider opacity-60">{{ u.sub }}</span>
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-8">
+            <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori B: Gaya Frame</span><span class="caps !text-[10px] !text-brown">Pilih satu</span></legend>
+            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <button v-for="s in STYLES" :key="s.value" type="button" :aria-pressed="state.style === s.value" class="flex min-h-[110px] flex-col justify-between rounded-lg p-4 text-left transition-colors" :class="state.style === s.value ? 'bg-ink text-white' : 'bg-sand hover:bg-stone'" @click="state.style = s.value">
+                <span class="flex items-start justify-between font-medium">{{ s.label }}<span class="grid h-4 w-4 place-items-center rounded-full border" :class="state.style === s.value ? 'border-peach text-peach' : 'border-stone'"><AppIcon v-if="state.style === s.value" name="check" :size="10" /></span></span>
+                <GlassesArt :shape="STYLE_ART[s.value]" class="mx-auto w-20" />
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-8">
+            <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori C: Pilihan Warna</span><span class="caps !text-[10px] !text-brown">Pilih warna utama</span></legend>
+            <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <button v-for="c in COLORS" :key="c.value" type="button" :aria-pressed="state.color === c.value" class="rounded-lg bg-sand px-2 py-3 text-center text-xs transition-all hover:bg-stone" :class="{ 'ring-2 ring-ink': state.color === c.value }" @click="state.color = c.value">
+                <span class="mx-auto grid h-10 w-10 place-items-center rounded-lg border border-black/5 text-white" :style="{ background: c.hex }"><AppIcon v-if="state.color === c.value" name="check" :size="16" :class="c.value === 'transparan' || c.value === 'perak' ? 'text-ink' : ''" /></span>
+                <span class="mt-2 block leading-tight">{{ c.advisorLabel }}</span>
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-8">
+            <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori D: Rentang Anggaran</span><span class="caps !text-[10px] !text-brown">Termasuk lensa</span></legend>
+            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <button v-for="(b, i) in BUDGETS" :key="b.name" type="button" :aria-pressed="state.budget === i" class="rounded-lg p-4 text-left transition-colors" :class="state.budget === i ? 'bg-ink text-white' : 'bg-sand hover:bg-stone'" @click="state.budget = i">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider" :class="state.budget === i ? 'text-peach' : 'text-muted'">{{ b.name }}</span>
+                <span class="mt-1 block font-display text-lg leading-tight">{{ b.label }}</span>
+              </button>
+            </div>
+          </fieldset>
+        </section>
+      </div>
+
+      <aside class="space-y-5 lg:sticky lg:top-24 lg:self-start">
+        <section class="panel p-5">
+          <div class="flex items-center justify-between"><p class="eyebrow !text-muted">Bobot penilaian</p><AppIcon name="scale" :size="16" /></div>
+          <h2 class="mt-2 text-2xl">Ringkasan Bobot</h2>
+          <ul class="mt-4 space-y-3">
+            <li v-for="w in weights" :key="w.k"><div class="flex justify-between text-[10px] font-semibold uppercase tracking-wider"><span>{{ w.k }}</span><span>{{ w.v }}%</span></div><div class="mt-1 h-1.5 rounded-full bg-sand"><div class="h-full rounded-full" :class="w.c" :style="{ width: w.v * 3 + '%' }" /></div></li>
+          </ul>
+        </section>
+        <section class="panel p-5">
+          <p class="eyebrow !text-muted">Ringkasan profil pilihan</p>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div v-for="r in adv.profile.value" :key="r.k" class="flex justify-between gap-4"><dt class="caps !text-[10px]">{{ r.k }}:</dt><dd class="text-right font-medium">{{ r.v }}</dd></div>
+          </dl>
+          <BaseButton block size="lg" class="mt-6" :disabled="!adv.complete.value || busy" @click="submit">{{ busy ? 'Menghitung…' : 'Hitung Rekomendasi Frame' }} <AppIcon v-if="!busy" name="arrow-right" :size="16" /></BaseButton>
+          <p class="mt-2 text-center text-[10px] uppercase tracking-wider text-muted">{{ adv.complete.value ? 'Proses kalkulasi membutuhkan ~1 detik' : 'Lengkapi foto dan semua preferensi' }}</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</template>
