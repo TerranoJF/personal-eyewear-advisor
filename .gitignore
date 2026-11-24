@@ -10,3 +10,6 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Foto produk yang diunggah (dibuat otomatis oleh backend)
+backend/uploads/

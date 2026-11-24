@@ -13,7 +13,8 @@ export class ApiError extends Error {
 /** Pembungkus fetch: JSON, header Authorization, dan pesan error yang informatif (FR-14). */
 export async function api<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  // FormData (upload file): biarkan peramban mengisi Content-Type + boundary sendiri.
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   let res: Response

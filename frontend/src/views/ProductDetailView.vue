@@ -7,7 +7,7 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import { BUDGETS, FACE_SHAPES, colorHex, joinLabels } from '@/data/categories'
-import { frameImage, rupiah } from '@/data/format'
+import { frameImages, mainImage, rupiah } from '@/data/format'
 import { scoreFrame } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
 import type { Frame } from '@/types'
@@ -39,7 +39,9 @@ onMounted(load)
 watch(() => props.id, () => { shot.value = 0; variant.value = 0; load() })
 
 const variants = computed(() => frame.value?.variants?.length ? frame.value.variants : frame.value ? [{ name: frame.value.colorName, hex: colorHex(frame.value.color) }] : [])
-const thumbs = ['Tampak depan', 'Samping bridge', 'Saat dipakai']
+// Galeri: hanya slot yang sudah punya foto, urutan tetap (depan, samping, dipakai, detail).
+const gallery = computed(() => (frame.value ? frameImages(frame.value) : []))
+const current = computed(() => gallery.value[Math.min(shot.value, gallery.value.length - 1)])
 
 // Kemiripan dihitung dengan skor yang sama dengan mesin rekomendasi, memakai profil frame ini sebagai acuan.
 const similar = computed(() => {
@@ -73,15 +75,15 @@ const specs = computed(() => frame.value ? [
       <div>
         <div class="panel relative p-4 sm:p-6">
           <div class="flex flex-wrap gap-2"><span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-brown"><span class="h-1.5 w-1.5 rounded-full bg-brown" />Produk aktif & ready</span><span class="rounded bg-sand px-2 py-1 font-mono text-[10px] font-semibold">SKU: {{ frame.sku }}</span></div>
-          <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg"><SmartImage :src="frameImage(frame.sku, shot)" :alt="`${frame.name} — ${thumbs[shot]}`" :shape="frame.shape" :color="colorHex(frame.color)" /></div>
+          <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg"><SmartImage :src="current?.url" :alt="`${frame.name} — ${current?.label ?? 'foto produk'}`" :shape="frame.shape" :color="colorHex(frame.color)" /></div>
         </div>
-        <div class="mt-3 grid grid-cols-3 gap-3">
-          <button v-for="(t, i) in thumbs" :key="t" class="overflow-hidden rounded-lg bg-white p-1 text-left shadow-card transition" :class="shot === i ? 'ring-2 ring-ink' : 'opacity-80 hover:opacity-100'" :aria-label="t" :aria-pressed="shot === i" @click="shot = i">
-            <div class="aspect-[4/3] overflow-hidden rounded"><SmartImage :src="frameImage(frame.sku, i)" :alt="t" :shape="frame.shape" :color="colorHex(frame.color)" /></div>
-            <span class="mt-1 block px-1 text-[10px] font-semibold uppercase tracking-wider text-muted">{{ t }}</span>
+        <div v-if="gallery.length > 1" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <button v-for="(g, i) in gallery" :key="g.slot" class="overflow-hidden rounded-lg bg-white p-1 text-left shadow-card transition" :class="shot === i ? 'ring-2 ring-ink' : 'opacity-80 hover:opacity-100'" :aria-label="g.label" :aria-pressed="shot === i" @click="shot = i">
+            <div class="aspect-[4/3] overflow-hidden rounded"><SmartImage :src="g.thumbUrl" :alt="g.label" :shape="frame.shape" :color="colorHex(frame.color)" /></div>
+            <span class="mt-1 block px-1 text-[10px] font-semibold uppercase tracking-wider text-muted">{{ g.label }}</span>
           </button>
         </div>
-        <div class="mt-4 flex gap-3 rounded-xl bg-sand p-4 text-sm"><AppIcon name="truck" :size="20" class="mt-0.5" /><div><p class="font-semibold">Pengiriman aman ke seluruh Indonesia dari Balikpapan</p><p class="mt-1 text-muted">Termasuk proteksi asuransi pengiriman penuh, bubble wrap lapis tiga, dan segel tamper-evident untuk kacamata. Pesanan sebelum 15:00 WITA dikirim di hari yang sama.</p></div></div>
+        <!-- <div class="mt-4 flex gap-3 rounded-xl bg-sand p-4 text-sm"><AppIcon name="truck" :size="20" class="mt-0.5" /><div><p class="font-semibold">Pengiriman aman ke seluruh Indonesia dari Balikpapan</p><p class="mt-1 text-muted">Termasuk proteksi asuransi pengiriman penuh, bubble wrap lapis tiga, dan segel tamper-evident untuk kacamata. Pesanan sebelum 15:00 WITA dikirim di hari yang sama.</p></div></div> -->
       </div>
 
       <!-- Info -->
@@ -132,7 +134,7 @@ const specs = computed(() => frame.value ? [
       <div class="mt-8 grid gap-5 md:grid-cols-3">
         <article v-for="r in similar" :key="r.frame.id" class="panel p-5">
           <div class="flex items-center justify-between"><span class="rounded bg-sand px-2 py-1 font-mono text-[10px] font-semibold uppercase">{{ r.frame.material }}</span><span class="font-mono text-[11px] font-semibold text-brown">{{ r.score }}% Cocok</span></div>
-          <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg"><SmartImage :src="frameImage(r.frame.sku)" :alt="r.frame.name" :shape="r.frame.shape" :color="colorHex(r.frame.color)" /></div>
+          <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg"><SmartImage :src="mainImage(r.frame, true)" :alt="r.frame.name" :shape="r.frame.shape" :color="colorHex(r.frame.color)" /></div>
           <p class="mt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">{{ r.frame.brand }}</p>
           <h3 class="mt-1 text-xl font-semibold">{{ r.frame.name }}</h3>
           <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{{ r.frame.subtitle }}</p>

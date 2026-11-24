@@ -3,7 +3,7 @@ import seed from '@/data/frames.json'
 import { ApiError, USE_API, api } from '@/services/api'
 import { useAuth } from '@/services/auth'
 import { fromApi, toApi } from '@/services/frameApi'
-import type { Frame, FrameStatus } from '@/types'
+import type { Frame, FrameStatus, ImageSlot } from '@/types'
 
 // Dua mode (diatur VITE_USE_API):
 //  - API    : data dari backend FastAPI. Halaman publik memuat produk aktif, panel admin memuat semua status.
@@ -59,19 +59,31 @@ export function useFrames() {
   }
 
   // ---- Mengubah data (khusus admin). Error dilempar agar halaman bisa menampilkannya. ----
-  async function add(data: Omit<Frame, 'id'>) {
-    if (USE_API) {
-      frames.value.push(fromApi(await api<Raw>('/api/admin/frames', { method: 'POST', body: JSON.stringify(toApi(data)) }, adminToken())))
-      return
-    }
-    frames.value.push({ ...data, id: Math.max(0, ...frames.value.map((f) => f.id)) + 1 })
+  async function add(data: Omit<Frame, 'id'>): Promise<Frame> {
+    const created = USE_API
+      ? fromApi(await api<Raw>('/api/admin/frames', { method: 'POST', body: JSON.stringify(toApi(data)) }, adminToken()))
+      : { ...data, id: Math.max(0, ...frames.value.map((f) => f.id)) + 1 }
+    frames.value.push(created)
+    return created
   }
+
+  const replace = (next: Frame) => { const i = frames.value.findIndex((f) => f.id === next.id); if (i >= 0) frames.value[i] = next }
 
   async function update(id: number, data: Omit<Frame, 'id'>) {
     let next: Frame = { ...data, id }
     if (USE_API) next = fromApi(await api<Raw>(`/api/admin/frames/${id}`, { method: 'PUT', body: JSON.stringify(toApi(data)) }, adminToken()))
-    const i = frames.value.findIndex((f) => f.id === id)
-    if (i >= 0) frames.value[i] = next
+    replace(next)
+  }
+
+  /** Unggah / ganti foto pada satu slot (khusus mode API). Backend yang memvalidasi format, ukuran, dan resolusi. */
+  async function uploadImage(id: number, slot: ImageSlot, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    replace(fromApi(await api<Raw>(`/api/admin/frames/${id}/images/${slot}`, { method: 'POST', body: form }, adminToken())))
+  }
+
+  async function removeImage(id: number, slot: ImageSlot) {
+    replace(fromApi(await api<Raw>(`/api/admin/frames/${id}/images/${slot}`, { method: 'DELETE' }, adminToken())))
   }
 
   async function remove(id: number) {
@@ -82,9 +94,7 @@ export function useFrames() {
   async function setStatus(id: number, status: FrameStatus, note?: string) {
     if (USE_API) {
       const body = JSON.stringify({ status, revision_note: note })
-      const updated = fromApi(await api<Raw>(`/api/admin/frames/${id}/status`, { method: 'PATCH', body }, adminToken()))
-      const i = frames.value.findIndex((f) => f.id === id)
-      if (i >= 0) frames.value[i] = updated
+      replace(fromApi(await api<Raw>(`/api/admin/frames/${id}/status`, { method: 'PATCH', body }, adminToken())))
       return
     }
     const f = getById(id)
@@ -97,5 +107,5 @@ export function useFrames() {
   const canReset = !USE_API
   function reset() { if (canReset) frames.value = fresh() }
 
-  return { frames, loading, error, publicFrames, catalog, brands, byStatus, getById, loadPublic, loadAdmin, fetchOne, add, update, remove, setStatus, canReset, reset }
+  return { frames, loading, error, publicFrames, catalog, brands, byStatus, getById, loadPublic, loadAdmin, fetchOne, add, update, remove, uploadImage, removeImage, setStatus, canReset, reset }
 }

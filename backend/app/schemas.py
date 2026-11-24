@@ -44,9 +44,19 @@ class ProductIn(ProductBase):
     pass
 
 
+class ImageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    slot: str
+    url: str
+    thumb_url: str
+    width: int = 0
+    height: int = 0
+
+
 class ProductOut(ProductBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    images: list[ImageOut] = []  # sudah terurut: front, side, worn, detail
 
 
 class StatusIn(BaseModel):
@@ -66,8 +76,8 @@ class TokenOut(BaseModel):
 
 class SessionOut(BaseModel):
     session_id: str
- 
- 
+
+
 class PreferencesIn(BaseModel):
     """Preferensi advisor yang disimpan pada advisor_session (UC-02)."""
     face_shape: str
@@ -75,4 +85,3 @@ class PreferencesIn(BaseModel):
     style: str
     color: str
     budget: int = Field(ge=0, le=4)
- 

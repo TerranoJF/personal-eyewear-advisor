@@ -4,6 +4,10 @@ export type Style = 'minimalis' | 'klasik' | 'modern' | 'vintage' | 'bold' | 'el
 export type Usage = 'harian' | 'kantor' | 'olahraga' | 'mengemudi' | 'layar'
 export type ColorKey = 'hitam' | 'tortoise' | 'emas' | 'perak' | 'cokelat' | 'transparan'
 export type FrameStatus = 'active' | 'inactive' | 'pending' | 'revision'
+export type ImageSlot = 'front' | 'side' | 'worn' | 'detail'
+
+/** Foto produk dari backend. Urutan array = urutan tampil. */
+export interface FrameImage { slot: ImageSlot; url: string; thumbUrl: string }
 
 export interface Variant { name: string; hex: string }
 
@@ -38,6 +42,8 @@ export interface Frame {
   popularity: number
   purchaseUrl?: string
   variants?: Variant[]
+  /** Ada = mode API (foto dari backend, bisa kosong). Tidak ada = mode statis (foto dari public/images). */
+  images?: FrameImage[]
   // data masuk dari optik/brand (UC-10)
   code?: string
   kind?: 'new' | 'update'

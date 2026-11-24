@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import ProductImageSlots from '@/components/admin/ProductImageSlots.vue'
+import { USE_API } from '@/services/api'
 import { COLORS, FACE_SHAPES, FRAME_SHAPES, STYLES, USAGES, labelOf } from '@/data/categories'
 import type { Frame } from '@/types'
 
@@ -11,7 +13,7 @@ const emit = defineEmits<{ save: [data: Draft]; close: [] }>()
 const blank = (): Draft => ({
   sku: '', name: '', brand: '', origin: '', material: '', subtitle: '', description: '', price: 0, shape: 'round', shapeLabel: 'Bulat',
   style: 'minimalis', usage: [], color: 'hitam', colorName: 'Hitam', faceShapes: [], lensMm: 48, bridgeMm: 20, templeMm: 145, weightG: 10,
-  stock: 1, bridgeType: 'Standar', lensType: 'Lensa Standar Anti-Gores', status: 'active', popularity: 50, purchaseUrl: '',
+  stock: 1, bridgeType: 'Standar', lensType: 'Lensa Standar Anti-Gores', status: 'inactive', popularity: 50, purchaseUrl: '',
 })
 const form = reactive<Draft>(blank())
 const errors = ref<Record<string, string>>({})
@@ -74,7 +76,14 @@ function submit() {
 
         <div class="sm:col-span-2"><label class="label" for="p-url">Tautan pembelian (opsional)</label><input id="p-url" v-model="form.purchaseUrl" type="url" placeholder="https://" class="field" /><p v-if="errors.purchaseUrl" class="mt-1 text-xs text-danger">{{ errors.purchaseUrl }}</p></div>
         <div class="sm:col-span-2"><label class="label" for="p-desc">Deskripsi</label><textarea id="p-desc" v-model="form.description" rows="3" class="field" /></div>
-        <div class="sm:col-span-2"><label class="label" for="p-status">Status tampil di toko</label><select id="p-status" v-model="form.status" class="field sm:max-w-xs"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></div>
+        <div class="sm:col-span-2"><label class="label" for="p-status">Status tampil di toko</label><select id="p-status" v-model="form.status" class="field sm:max-w-xs"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select><p v-if="USE_API" class="mt-1 text-[11px] text-muted">Produk hanya bisa diaktifkan setelah foto tampak depan diunggah.</p></div>
+
+        <section class="sm:col-span-2" aria-label="Foto produk">
+          <p class="label">Foto produk</p>
+          <ProductImageSlots v-if="USE_API && frame" :frame-id="frame.id" />
+          <p v-else-if="USE_API" class="rounded-lg bg-sand px-4 py-3 text-sm text-muted">Simpan produk dulu (sebagai draft). Setelah itu bagian unggah foto muncul di sini.</p>
+          <p v-else class="rounded-lg bg-sand px-4 py-3 text-sm text-muted">Mode statis: letakkan file foto di <span class="font-mono">public/images/frames/</span> sesuai SKU. Unggah lewat panel hanya tersedia dengan backend.</p>
+        </section>
       </div>
       <footer class="flex justify-end gap-2 border-t border-line px-5 py-4"><BaseButton variant="ghost" @click="emit('close')">Batal</BaseButton><BaseButton type="submit">Simpan</BaseButton></footer>
     </form>

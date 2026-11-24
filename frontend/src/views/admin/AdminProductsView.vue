@@ -7,7 +7,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import ProductFormModal from '@/components/product/ProductFormModal.vue'
 import { COLORS, FACE_SHAPES, STYLES, colorHex, joinLabels } from '@/data/categories'
-import { frameImage, rupiah } from '@/data/format'
+import { mainImage, rupiah } from '@/data/format'
 import { USE_API } from '@/services/api'
 import { useFrames } from '@/stores/framesStore'
 import type { Frame } from '@/types'
@@ -49,8 +49,12 @@ function openEdit(f: Frame) { editing.value = f; formOpen.value = true }
 // Semua aksi ubah data bersifat async (memanggil API). Jika gagal, tampilkan pesan dan biarkan dialog terbuka.
 async function save(d: Omit<Frame, 'id'>) {
   try {
-    if (editing.value) { await update(editing.value.id, d); notify('Produk diperbarui') } else { await add(d); notify('Produk ditambahkan') }
-    formOpen.value = false
+    if (editing.value) { await update(editing.value.id, d); notify('Produk diperbarui'); formOpen.value = false; return }
+    const created = await add(d)
+    if (USE_API) {
+      editing.value = created // modal tetap terbuka (mode ubah) agar foto bisa langsung diunggah
+      notify('Produk disimpan sebagai draft. Unggah foto, lalu aktifkan.')
+    } else { notify('Produk ditambahkan'); formOpen.value = false }
   } catch (e) { notify((e as Error).message) }
 }
 async function confirmDelete() {
@@ -109,7 +113,7 @@ const stockText = (f: Frame) => (f.stock === 0 ? 'RESTOCK LAB (0 PCS)' : f.stock
           <thead class="bg-sand/70 text-[10px] uppercase tracking-wider text-muted"><tr><th class="px-5 py-4 font-medium">Visual</th><th class="px-3 py-4 font-medium">Nama frame & desainer</th><th class="px-3 py-4 font-medium">Karakter & keselarasan wajah</th><th class="px-3 py-4 text-right font-medium">Harga resmi</th><th class="px-3 py-4 text-center font-medium">Status display toko</th><th class="px-5 py-4 text-right font-medium">Aksi operator</th></tr></thead>
           <tbody>
             <tr v-for="f in rows" :key="f.id" class="border-t border-line align-middle" :class="{ 'opacity-70': f.status !== 'active' }">
-              <td class="px-5 py-4"><div class="h-14 w-20 overflow-hidden rounded"><SmartImage :src="frameImage(f.sku)" :alt="f.name" :shape="f.shape" :color="colorHex(f.color)" /></div></td>
+              <td class="px-5 py-4"><div class="h-14 w-20 overflow-hidden rounded"><SmartImage :src="mainImage(f, true)" :alt="f.name" :shape="f.shape" :color="colorHex(f.color)" /></div></td>
               <td class="px-3 py-4"><p class="flex items-center gap-2 font-display text-xl leading-tight">{{ f.name }}<span v-if="f.status === 'inactive'" class="rounded bg-sand px-2 py-0.5 font-sans text-[10px]">Draft</span></p><p class="mt-1 text-[10px] font-semibold uppercase tracking-wider text-brown">{{ f.brand }} • {{ f.origin }}</p><p class="mt-1 flex items-center gap-1.5 text-xs"><span class="h-2.5 w-2.5 rounded-full" :style="{ background: colorHex(f.color) }" />{{ f.colorName }}</p></td>
               <td class="px-3 py-4"><span class="tag">{{ f.shapeLabel }} · {{ STYLES.find((s) => s.value === f.style)?.label }}</span><p class="mt-1.5 flex items-center gap-1.5 text-xs"><AppIcon name="check-circle" :size="13" />Optimal: {{ joinLabels(FACE_SHAPES, f.faceShapes) }}</p><p class="mt-1 font-mono text-[10px] text-muted">{{ f.lensMm }} □ {{ f.bridgeMm }} - {{ f.templeMm }} mm</p></td>
               <td class="px-3 py-4 text-right"><p class="font-display text-2xl leading-none"><span class="mr-1 text-sm">Rp</span>{{ new Intl.NumberFormat('id-ID').format(f.price) }}</p><p class="mt-1 font-mono text-[10px] font-semibold uppercase" :class="f.stock === 0 ? 'text-danger' : 'text-muted'">{{ stockText(f) }}</p></td>
@@ -121,7 +125,7 @@ const stockText = (f: Frame) => (f.stock === 0 ? 'RESTOCK LAB (0 PCS)' : f.stock
       </div>
       <ul class="divide-y divide-line md:hidden">
         <li v-for="f in rows" :key="f.id" class="p-4" :class="{ 'opacity-70': f.status !== 'active' }">
-          <div class="flex gap-3"><div class="h-16 w-20 shrink-0 overflow-hidden rounded"><SmartImage :src="frameImage(f.sku)" :alt="f.name" :shape="f.shape" :color="colorHex(f.color)" /></div>
+          <div class="flex gap-3"><div class="h-16 w-20 shrink-0 overflow-hidden rounded"><SmartImage :src="mainImage(f, true)" :alt="f.name" :shape="f.shape" :color="colorHex(f.color)" /></div>
             <div class="min-w-0 flex-1"><p class="font-display text-xl leading-tight">{{ f.name }}</p><p class="text-[10px] font-semibold uppercase tracking-wider text-brown">{{ f.brand }}</p><p class="mt-1 text-sm">{{ rupiah(f.price) }}</p></div>
             <button role="switch" :aria-checked="f.status === 'active'" :aria-label="`Status ${f.name}`" class="relative h-7 w-12 shrink-0 self-start rounded-full" :class="f.status === 'active' ? 'bg-ink' : 'bg-stone'" @click="toggle(f)"><span class="absolute top-1 h-5 w-5 rounded-full bg-white transition-all" :class="f.status === 'active' ? 'left-6' : 'left-1'" /></button></div>
           <p class="mt-2 font-mono text-[10px] font-semibold uppercase" :class="f.stock === 0 ? 'text-danger' : 'text-muted'">{{ stockText(f) }}</p>

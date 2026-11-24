@@ -1,14 +1,18 @@
 """Tes API. Jalankan dari folder backend:  pip install -r requirements-dev.txt  lalu  pytest"""
+import io
 import os
 import tempfile
 
 # Pakai database sementara agar tidak menyentuh app.db milik kamu.
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+_tmp = tempfile.mkdtemp()
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["ADMIN_EMAIL"] = "admin@eyeframe.id"
 os.environ["ADMIN_PASSWORD"] = "admin123"
 os.environ["JWT_SECRET"] = "secret-khusus-tes"
 
 import pytest  # noqa: E402
+from PIL import Image  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
@@ -62,9 +66,20 @@ def test_admin_melihat_semua_status(client, auth):
     assert len(client.get("/api/admin/frames?status=pending", headers=auth).json()) == 3
 
 
+def _png(w=1600, h=1200) -> tuple[str, bytes, str]:
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), "#999999").save(buf, "PNG")
+    return ("foto.png", buf.getvalue(), "image/png")
+
+
+def _draft(client):
+    base = {k: v for k, v in client.get("/api/frames").json()[0].items() if k not in ("id", "images")}
+    base.update(sku="TES-1", status="inactive")  # produk baru dibuat sebagai draft
+    return base
+
+
 def test_crud_dan_status(client, auth):
-    base = {k: v for k, v in client.get("/api/frames").json()[0].items() if k != "id"}
-    base["sku"] = "TES-1"
+    base = _draft(client)
     r = client.post("/api/admin/frames", json=base, headers=auth)
     assert r.status_code == 201
     pid = r.json()["id"]
@@ -80,6 +95,57 @@ def test_crud_dan_status(client, auth):
 
     assert client.delete(f"/api/admin/frames/{pid}", headers=auth).status_code == 204
     assert client.delete(f"/api/admin/frames/{pid}", headers=auth).status_code == 404
+
+
+def test_seed_punya_4_foto_placeholder_dan_bisa_diakses(client):
+    p = client.get("/api/frames/1").json()
+    assert [i["slot"] for i in p["images"]] == ["front", "side", "worn", "detail"]  # urutan tampil
+    assert client.get(p["images"][0]["url"]).status_code == 200
+    assert client.get(p["images"][0]["thumb_url"]).status_code == 200
+
+
+def test_produk_aktif_wajib_punya_foto_depan(client, auth):
+    base = _draft(client) | {"sku": "TES-2", "status": "active"}
+    assert client.post("/api/admin/frames", json=base, headers=auth).status_code == 422  # belum ada foto
+    pid = client.post("/api/admin/frames", json=base | {"status": "inactive"}, headers=auth).json()["id"]
+    assert client.patch(f"/api/admin/frames/{pid}/status", json={"status": "active"}, headers=auth).status_code == 422
+    assert client.post(f"/api/admin/frames/{pid}/images/front", files={"file": _png()}, headers=auth).status_code == 200
+    assert client.patch(f"/api/admin/frames/{pid}/status", json={"status": "active"}, headers=auth).status_code == 200
+    # foto depan tidak boleh dihapus selama produk aktif
+    assert client.delete(f"/api/admin/frames/{pid}/images/front", headers=auth).status_code == 422
+    client.patch(f"/api/admin/frames/{pid}/status", json={"status": "inactive"}, headers=auth)
+    assert client.delete(f"/api/admin/frames/{pid}/images/front", headers=auth).status_code == 200
+    client.delete(f"/api/admin/frames/{pid}", headers=auth)
+
+
+def test_upload_ganti_dan_hapus_file_di_disk(client, auth):
+    from app.images import upload_dir
+
+    pid = client.post("/api/admin/frames", json=_draft(client) | {"sku": "TES-3"}, headers=auth).json()["id"]
+    r1 = client.post(f"/api/admin/frames/{pid}/images/side", files={"file": _png()}, headers=auth).json()
+    old = upload_dir() / r1["images"][0]["url"].removeprefix("/media/")
+    assert old.exists()
+
+    r2 = client.post(f"/api/admin/frames/{pid}/images/side", files={"file": _png()}, headers=auth).json()  # ganti
+    assert len(r2["images"]) == 1  # tetap satu foto per slot
+    assert not old.exists()  # file lama dibersihkan
+
+    client.post(f"/api/admin/frames/{pid}/images/front", files={"file": _png()}, headers=auth)
+    assert [i["slot"] for i in client.get("/api/admin/frames", headers=auth).json()[-1]["images"]] == ["front", "side"]
+
+    assert client.delete(f"/api/admin/frames/{pid}", headers=auth).status_code == 204
+    assert not (upload_dir() / "products" / str(pid)).exists()  # folder produk ikut terhapus
+
+
+def test_validasi_upload(client, auth):
+    pid = client.post("/api/admin/frames", json=_draft(client) | {"sku": "TES-4"}, headers=auth).json()["id"]
+    url = f"/api/admin/frames/{pid}/images/front"
+    assert client.post(url, files={"file": _png(100, 100)}, headers=auth).status_code == 422  # resolusi kecil
+    assert client.post(url, files={"file": ("a.png", b"bukan gambar", "image/png")}, headers=auth).status_code == 422  # isi palsu
+    assert client.post(url, files={"file": ("a.png", b"0" * (5 * 1024 * 1024 + 10), "image/png")}, headers=auth).status_code == 413
+    assert client.post(f"/api/admin/frames/{pid}/images/atas", files={"file": _png()}, headers=auth).status_code == 404  # slot salah
+    assert client.post(url, files={"file": _png()}).status_code == 401  # tanpa token
+    client.delete(f"/api/admin/frames/{pid}", headers=auth)
 
 
 def test_sesi_dan_preferensi(client):

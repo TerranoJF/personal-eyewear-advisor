@@ -5,7 +5,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import { colorHex } from '@/data/categories'
-import { frameImage, rupiah } from '@/data/format'
+import { mainImage, rupiah } from '@/data/format'
 import { useFrames } from '@/stores/framesStore'
 import type { Frame } from '@/types'
 
@@ -74,7 +74,7 @@ const chipFor = (f: Frame) => f.status === 'revision' ? { t: 'Perlu Revisi', c: 
         <ul class="mt-4 space-y-3">
           <li v-for="f in list" :key="f.id">
             <button class="panel flex w-full gap-4 p-5 text-left transition-shadow hover:shadow-lg" :class="selected?.id === f.id ? '!shadow-none ring-2 ring-ink' : ''" :aria-pressed="selected?.id === f.id" @click="selectedId = f.id">
-              <div class="hidden h-24 w-28 shrink-0 overflow-hidden rounded bg-sand sm:block"><SmartImage :src="frameImage(f.sku)" :alt="f.name" :shape="f.shape" :color="colorHex(f.color)" /></div>
+              <div class="hidden h-24 w-28 shrink-0 overflow-hidden rounded bg-sand sm:block"><SmartImage :src="mainImage(f, true)" :alt="f.name" :shape="f.shape" :color="colorHex(f.color)" /></div>
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2"><span class="rounded px-2 py-1 font-mono text-[10px] font-semibold uppercase" :class="f.kind === 'update' ? 'bg-peach' : 'bg-sage'">{{ f.kind === 'update' ? 'Pembaruan harga & foto' : 'Produk baru masuk' }}</span><span class="font-mono text-[10px] text-muted">ID: {{ f.code ?? f.sku }}</span><span class="ml-auto rounded-full px-3 py-1 text-[10px] font-semibold" :class="chipFor(f).c">{{ chipFor(f).t }}</span></div>
                 <p class="mt-2 text-xl font-semibold leading-tight">{{ f.name }}</p>
@@ -90,8 +90,9 @@ const chipFor = (f: Frame) => f.status === 'revision' ? { t: 'Perlu Revisi', c: 
       <aside v-if="selected" class="panel h-fit p-5 sm:p-6 xl:sticky xl:top-6">
         <p class="eyebrow inline-flex items-center gap-2 !text-ink"><span class="h-2 w-2 rounded-full bg-brown" />Pratinjau kurasi langsung</p>
         <div class="mt-2 flex items-start justify-between gap-3"><h2 class="text-3xl leading-tight">{{ selected.name }}</h2><span class="shrink-0 rounded bg-sand px-2 py-1 font-mono text-[10px] font-semibold">SKU: {{ selected.sku }}</span></div>
-        <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg bg-sand"><SmartImage :src="frameImage(selected.sku)" :alt="selected.name" :shape="selected.shape" :color="colorHex(selected.color)" /></div>
-        <p class="mt-2 text-xs text-muted">Foto utama: tampak depan (1/4)</p>
+        <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg bg-sand"><SmartImage :src="mainImage(selected)" :alt="selected.name" :shape="selected.shape" :color="colorHex(selected.color)" /></div>
+        <p class="mt-2 text-xs text-muted">Foto utama: tampak depan ({{ selected.images?.length ?? 0 }}/4 foto terunggah)</p>
+        <p v-if="selected.images && !selected.images.some((i) => i.slot === 'front')" class="mt-1 text-xs text-danger">Foto tampak depan belum ada. Unggah lewat Kelola Produk, lalu kembali ke sini untuk menerbitkan.</p>
         <dl class="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-sand p-3 text-center"><div><dt class="caps !text-[9px]">Lebar lensa</dt><dd class="font-display text-xl">{{ selected.lensMm }} mm</dd></div><div><dt class="caps !text-[9px]">Jembatan hidung</dt><dd class="font-display text-xl">{{ selected.bridgeMm }} mm</dd></div><div><dt class="caps !text-[9px]">Panjang tangkai</dt><dd class="font-display text-xl">{{ selected.templeMm }} mm</dd></div></dl>
 
         <div class="mt-6 flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider">Checklist atribut wajib</p><p class="font-mono text-[11px] font-semibold text-brown">{{ done }} / {{ items.length }} Lengkap</p></div>

@@ -3,7 +3,7 @@ import { RouterLink } from 'vue-router'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { FACE_SHAPES, colorHex, labelOf } from '@/data/categories'
-import { frameImage, rupiah } from '@/data/format'
+import { mainImage, rupiah } from '@/data/format'
 import type { Frame } from '@/types'
 
 defineProps<{ frame: Frame; score?: number }>()
@@ -18,7 +18,7 @@ defineProps<{ frame: Frame; score?: number }>()
         <span v-if="score !== undefined" class="rounded bg-white/90 px-2 py-1 font-mono text-[10px] font-semibold">{{ score }}% cocok</span>
         <span v-else class="rounded bg-white/80 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted">{{ frame.faceShapes.slice(0, 2).map((s) => labelOf(FACE_SHAPES, s)).join(' · ') }}</span>
       </div>
-      <div class="h-full pt-8"><SmartImage :src="frameImage(frame.sku)" :alt="frame.name" :shape="frame.shape" :color="colorHex(frame.color)" class="rounded" /></div>
+      <div class="h-full pt-8"><SmartImage :src="mainImage(frame, true)" :alt="frame.name" :shape="frame.shape" :color="colorHex(frame.color)" class="rounded" /></div>
     </div>
     <div class="flex flex-1 flex-col px-2 pb-2 pt-4">
       <p class="eyebrow">{{ frame.brand }}</p>

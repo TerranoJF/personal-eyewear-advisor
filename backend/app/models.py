@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 
@@ -47,6 +47,34 @@ class Product(Base):
     submitted_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
     submitted_ago: Mapped[str | None] = mapped_column(String(40), nullable=True)
     revision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Foto produk (maks 4, satu per slot). Ikut terhapus saat produk dihapus.
+    images: Mapped[list["ProductImage"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", order_by="ProductImage.position", lazy="selectin"
+    )
+
+
+class ProductImage(Base):
+    """Metadata foto produk. File aslinya ada di disk (lihat app/images.py), di sini hanya path-nya."""
+    __tablename__ = "product_images"
+    __table_args__ = (UniqueConstraint("product_id", "slot", name="uq_product_slot"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    slot: Mapped[str] = mapped_column(String(10))  # front | side | worn | detail
+    position: Mapped[int] = mapped_column(Integer, default=0)  # urutan tampil
+    path: Mapped[str] = mapped_column(String(200))
+    thumb_path: Mapped[str] = mapped_column(String(200))
+    width: Mapped[int] = mapped_column(Integer, default=0)
+    height: Mapped[int] = mapped_column(Integer, default=0)
+    product: Mapped["Product"] = relationship(back_populates="images")
+
+    @property
+    def url(self) -> str:
+        return f"/media/{self.path}"
+
+    @property
+    def thumb_url(self) -> str:
+        return f"/media/{self.thumb_path}"
 
 
 class AdminUser(Base):

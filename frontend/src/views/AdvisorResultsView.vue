@@ -6,7 +6,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import { useAdvisor } from '@/composables/useAdvisor'
 import { BUDGETS, COLORS, STYLES, USAGES, colorHex, joinLabels, labelOf } from '@/data/categories'
-import { frameImage, rupiah } from '@/data/format'
+import { mainImage, rupiah } from '@/data/format'
 import { partDetails, recommend } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
 import type { ColorKey, Preferences, Style, Usage } from '@/types'
@@ -65,7 +65,7 @@ const print = () => window.print()
         <div class="mt-6 grid gap-8 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-sand">
-              <SmartImage :src="frameImage(top.frame.sku)" :alt="top.frame.name" :shape="top.frame.shape" :color="colorHex(top.frame.color)" />
+              <SmartImage :src="mainImage(top.frame)" :alt="top.frame.name" :shape="top.frame.shape" :color="colorHex(top.frame.color)" />
               <span class="absolute left-4 top-4 rounded bg-white px-3 py-2 font-display text-3xl shadow-card">{{ top.score }}<span class="ml-1 text-xs text-muted">/ 100</span></span>
             </div>
             <dl class="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -113,7 +113,7 @@ const print = () => window.print()
         <div class="mt-6 grid grid-cols-1 gap-5 min-[560px]:grid-cols-2 lg:grid-cols-4">
           <article v-for="(r, i) in alts" :key="r.frame.id" class="panel flex flex-col p-4" :class="{ 'ring-2 ring-ink': sel === i + 1 }">
             <div class="flex items-center justify-between font-mono text-[10px] font-semibold uppercase"><span>Peringkat #{{ i + 2 }}</span><span class="rounded bg-sand px-2 py-1">{{ r.score }}% Cocok</span></div>
-            <div class="mt-3 aspect-square overflow-hidden rounded-lg"><SmartImage :src="frameImage(r.frame.sku)" :alt="r.frame.name" :shape="r.frame.shape" :color="colorHex(r.frame.color)" /></div>
+            <div class="mt-3 aspect-square overflow-hidden rounded-lg"><SmartImage :src="mainImage(r.frame, true)" :alt="r.frame.name" :shape="r.frame.shape" :color="colorHex(r.frame.color)" /></div>
             <p class="mt-4 text-[10px] font-semibold uppercase tracking-wider text-muted">{{ r.frame.brand }}</p>
             <h3 class="text-2xl leading-tight">{{ r.frame.name }}</h3>
             <p class="mt-1 line-clamp-2 text-xs text-muted">{{ r.frame.subtitle }}</p>

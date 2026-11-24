@@ -7,7 +7,7 @@ import LoadingState from '@/components/ui/LoadingState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import FeaturedCard from '@/components/product/FeaturedCard.vue'
 import { colorHex } from '@/data/categories'
-import { frameImage } from '@/data/format'
+import { mainImage } from '@/data/format'
 import { recommend } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
 import type { FaceShape } from '@/types'
@@ -154,7 +154,7 @@ const sim = computed(() =>
           <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-brown" />Simulasi: {{ simShapes.find((s) => s.value === simShape)?.title }}</span>
           <span class="rounded bg-sage px-2 py-1 font-mono text-sageink">{{ sim.score }}% Cocok</span>
         </div>
-        <div class="mt-3 aspect-[16/9] overflow-hidden rounded-lg bg-sand"><SmartImage :src="frameImage(sim.frame.sku)" :alt="sim.frame.name" :shape="sim.frame.shape" :color="colorHex(sim.frame.color)" /></div>
+        <div class="mt-3 aspect-[16/9] overflow-hidden rounded-lg bg-sand"><SmartImage :src="mainImage(sim.frame)" :alt="sim.frame.name" :shape="sim.frame.shape" :color="colorHex(sim.frame.color)" /></div>
         <h3 class="mt-4 text-2xl">{{ sim.frame.name }}</h3>
         <p class="mt-1 text-xs leading-relaxed text-muted">{{ sim.frame.description }}</p>
         <div class="mt-4 grid grid-cols-2 gap-2">

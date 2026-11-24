@@ -34,8 +34,8 @@ import AppIcon from '@/components/ui/AppIcon.vue'
         </div>
       </div>
       <div class="container-page flex flex-col gap-2 border-t border-stone py-5 text-[11px] uppercase tracking-[0.1em] text-muted sm:flex-row sm:justify-between">
-        <p>© 2026 eyeframe Indonesia. Toko online spesialisasi kurasi proporsi wajah. Seluruh hak cipta dilindungi.</p>
-        <p>Standar Presisi · Balikpapan</p>
+        <p>© 2026 eyeframe Indonesia. Spesialisasi kurasi proporsi wajah. Seluruh hak cipta dilindungi.</p>
+        <!-- <p>Standar Presisi · Balikpapan</p> -->
       </div>
     </div>
   </footer>
