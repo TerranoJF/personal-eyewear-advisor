@@ -12,7 +12,7 @@ CATEGORIES = {
     "usage": ["harian", "kantor", "olahraga", "mengemudi", "layar"],
     "style": ["minimalis", "klasik", "modern", "vintage", "bold", "elegan"],
     "color": ["hitam", "tortoise", "emas", "perak", "cokelat", "transparan"],
-    "face_shape": ["oval", "kotak", "bulat", "hati"],
+    "face_shape": ["oval", "lonjong", "kotak", "bulat", "hati"],
     "budget": [
         {"name": "Standar", "min": 0, "max": 300000},
         {"name": "Menengah", "min": 300000, "max": 600000},

@@ -1,4 +1,4 @@
-export type FaceShape = 'oval' | 'kotak' | 'bulat' | 'hati'
+export type FaceShape = 'oval' | 'lonjong' | 'kotak' | 'bulat' | 'hati'
 export type FrameShape = 'round' | 'square' | 'rectangle' | 'cat-eye' | 'aviator' | 'geometric'
 export type Style = 'minimalis' | 'klasik' | 'modern' | 'vintage' | 'bold' | 'elegan'
 export type Usage = 'harian' | 'kantor' | 'olahraga' | 'mengemudi' | 'layar'

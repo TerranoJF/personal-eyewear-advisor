@@ -1,15 +1,7 @@
 """Tes API. Jalankan dari folder backend:  pip install -r requirements-dev.txt  lalu  pytest"""
 import io
-import os
-import tempfile
 
-# Pakai database sementara agar tidak menyentuh app.db milik kamu.
-_tmp = tempfile.mkdtemp()
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
-os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
-os.environ["ADMIN_EMAIL"] = "admin@eyeframe.id"
-os.environ["ADMIN_PASSWORD"] = "admin123"
-os.environ["JWT_SECRET"] = "secret-khusus-tes"
+# Environment tes (database + folder upload sementara) diatur di tests/conftest.py
 
 import pytest  # noqa: E402
 from PIL import Image  # noqa: E402

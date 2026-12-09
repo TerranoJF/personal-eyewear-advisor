@@ -1,0 +1,12 @@
+# Analisis bentuk wajah (opsional). Tanpa paket ini API tetap berjalan; endpoint analisis menjawab "layanan belum tersedia".
+# Pasang:  pip install -r requirements.txt -r requirements-face.txt
+# Python 3.11 (3.10-3.12). Python 3.13+ belum didukung mediapipe 0.10.14.
+# JANGAN pasang opencv-python terpisah: mediapipe sudah membawa opencv-contrib-python (dua paket cv2 saling menimpa).
+numpy>=1.26,<2.2
+mediapipe==0.10.14
+# HARUS sama dengan versi saat face_shape_model.joblib dilatih (pickle tidak kompatibel lintas versi).
+# Cek versi di lingkungan training:  pip show scikit-learn
+scikit-learn==1.9.1
+joblib>=1.3
+torch>=2.2
+torchvision>=0.17

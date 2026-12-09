@@ -1,7 +1,8 @@
 import type { ColorKey, FaceShape, FrameShape, Style, Usage } from '@/types'
 
 export const FACE_SHAPES: { value: FaceShape; label: string; long: string }[] = [
-  { value: 'oval', label: 'Oval', long: 'Oval / Lonjong' },
+  { value: 'oval', label: 'Oval', long: 'Oval' },
+  { value: 'lonjong', label: 'Lonjong', long: 'Lonjong' },
   { value: 'kotak', label: 'Kotak', long: 'Kotak / Persegi' },
   { value: 'bulat', label: 'Bulat', long: 'Bulat' },
   { value: 'hati', label: 'Hati', long: 'Hati / Segitiga' },

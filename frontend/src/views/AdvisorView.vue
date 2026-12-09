@@ -8,6 +8,7 @@ import GlassesArt from '@/components/product/GlassesArt.vue'
 import PhotoDropzone from '@/components/advisor/PhotoDropzone.vue'
 import { SAMPLE_MODELS, useAdvisor } from '@/composables/useAdvisor'
 import { BUDGETS, COLORS, FACE_SHAPES, STYLES, STYLE_ART, USAGES } from '@/data/categories'
+import { USE_API } from '@/services/api'
 import { WEIGHTS } from '@/services/recommend'
 
 const router = useRouter()
@@ -22,7 +23,7 @@ async function submit() {
   errorMsg.value = ''
   const ok = await adv.calculate()
   busy.value = false
-  if (!ok) { errorMsg.value = 'Gagal menghitung rekomendasi.'; return }
+  if (!ok) { errorMsg.value = adv.error.value || 'Gagal menghitung rekomendasi.'; return }
   router.push({ name: 'advisor-results' })
 }
 
@@ -58,16 +59,17 @@ const tabs = [
         <section class="panel p-5 sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider"><AppIcon name="scan" :size="12" />Geometri wajah</span><span class="inline-flex items-center gap-1.5 rounded bg-sage px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-sageink"><span class="h-1.5 w-1.5 rounded-full bg-sageink" />Privasi terjaga</span></div>
           <h2 class="mt-3 text-3xl">Foto Wajah Anda</h2>
-          <p class="mt-1 max-w-lg text-sm text-muted">Foto Anda hanya dipakai untuk pratinjau di peramban dan tidak diunggah ke server pada versi demo ini.</p>
+          <p class="mt-1 max-w-lg text-sm text-muted">{{ USE_API ? 'Foto dikirim ke server hanya untuk mendeteksi bentuk wajah, diproses di memori, lalu dibuang. Foto tidak disimpan.' : 'Mode statis: foto hanya dipakai untuk pratinjau di peramban dan tidak dikirim ke mana pun.' }}</p>
 
           <div class="mt-6 grid gap-5 md:grid-cols-2">
             <div>
               <PhotoDropzone @picked="adv.setPhoto" />
+              <p v-if="adv.face.status === 'rejected'" class="mt-3 rounded-lg bg-danger/10 px-3 py-2.5 text-sm text-danger" role="alert">{{ adv.face.message }}</p>
               <p class="caps mt-5">Contoh model wajah</p>
               <div class="mt-2 grid grid-cols-2 gap-2">
                 <button v-for="m in SAMPLE_MODELS" :key="m.key" class="flex items-center justify-between gap-2 rounded-lg bg-sand px-3 py-2.5 text-left text-xs hover:bg-stone" :aria-pressed="state.sample === m.src" @click="adv.useSample(m.key)">{{ m.label }}<span class="grid h-4 w-4 place-items-center rounded-full border" :class="state.sample === m.src ? 'border-ink bg-ink text-white' : 'border-stone'"><AppIcon v-if="state.sample === m.src" name="check" :size="10" /></span></button>
               </div>
-              <p class="mt-4 flex gap-2 rounded-lg bg-sand px-3 py-2.5 text-xs text-muted"><AppIcon name="lock" :size="14" class="mt-0.5" />Foto hanya diproses sementara di browser dan tidak disimpan di server.</p>
+              <p class="mt-4 flex gap-2 rounded-lg bg-sand px-3 py-2.5 text-xs text-muted"><AppIcon name="lock" :size="14" class="mt-0.5" />{{ USE_API ? 'Foto diproses di memori server hanya saat analisis dan tidak disimpan.' : 'Foto hanya diproses sementara di browser dan tidak disimpan di server.' }}</p>
             </div>
 
             <div class="rounded-xl bg-sand p-3">
@@ -75,14 +77,24 @@ const tabs = [
                 <SmartImage v-if="adv.previewSrc.value" :src="adv.previewSrc.value" alt="Pratinjau foto wajah" shape="round" />
                 <div v-else class="grid h-full place-items-center px-8 text-center text-sm text-muted">Belum ada foto. Unggah foto atau pilih contoh model.</div>
                 <span v-if="adv.previewSrc.value" class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/70 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"><span class="h-1.5 w-1.5 rounded-full bg-peach" />Pratinjau foto</span>
+                <div v-if="adv.face.status === 'analyzing'" class="absolute inset-0 grid place-items-center bg-black/45 text-sm font-medium text-white" role="status"><span class="flex items-center gap-2"><span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Menganalisis wajah…</span></div>
                 <button v-if="adv.previewSrc.value" class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-white/90" aria-label="Hapus foto" @click="adv.clearPhoto"><AppIcon name="x" :size="14" /></button>
               </div>
               <div class="mt-3 rounded-lg bg-white p-3">
                 <p class="caps !text-[10px]">Bentuk wajah</p>
                 <div class="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Bentuk wajah">
-                  <button v-for="s in FACE_SHAPES" :key="s.value" role="radio" :aria-checked="state.faceShape === s.value" class="chip !px-3 !py-1.5" :class="{ 'chip-on': state.faceShape === s.value }" @click="state.faceShape = s.value">{{ s.label }}</button>
+                  <button v-for="s in FACE_SHAPES" :key="s.value" role="radio" :aria-checked="state.faceShape === s.value" class="chip !px-3 !py-1.5" :class="{ 'chip-on': state.faceShape === s.value }" :disabled="adv.face.status === 'analyzing'" @click="adv.chooseShape(s.value)">{{ s.label }}</button>
                 </div>
-                <p class="mt-2 text-[11px] leading-snug text-muted">Analisis otomatis belum aktif. Pilih bentuk wajah yang paling mirip dengan Anda.</p>
+                <template v-if="adv.face.status === 'done' && adv.face.auto">
+                  <p class="mt-2 text-xs"><b>Terdeteksi otomatis:</b> {{ FACE_SHAPES.find((s) => s.value === state.faceShape)?.long }} <span class="font-mono text-muted">· keyakinan {{ Math.round(adv.face.confidence * 100) }}%</span></p>
+                  <p v-if="adv.face.ambiguous && adv.face.runnerUp" class="mt-1 text-[11px] leading-snug text-brown-dark">Hasil hampir seimbang dengan wajah {{ FACE_SHAPES.find((s) => s.value === adv.face.runnerUp)?.long }}. Pilih yang paling mirip dengan Anda.</p>
+                  <p v-else-if="adv.face.low" class="mt-1 text-[11px] leading-snug text-brown-dark">Keyakinan rendah. Periksa hasilnya, pilih bentuk wajah manual, atau gunakan foto yang lebih jelas.</p>
+                  <ul v-if="adv.face.warnings.length" class="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-snug text-muted"><li v-for="w in adv.face.warnings" :key="w">{{ w }}</li></ul>
+                  <button class="mt-1 text-[11px] font-semibold uppercase tracking-wider text-brown hover:underline" @click="adv.reanalyze">Analisis ulang</button>
+                </template>
+                <p v-else-if="adv.face.status === 'analyzing'" class="mt-2 text-[11px] text-muted">Menganalisis bentuk wajah…</p>
+                <p v-else-if="adv.face.status === 'unavailable'" class="mt-2 text-[11px] leading-snug text-brown-dark">{{ adv.face.message }}</p>
+                <p v-else class="mt-2 text-[11px] leading-snug text-muted">{{ USE_API ? 'Bentuk wajah terisi otomatis setelah foto dianalisis. Kamu bisa mengoreksinya di sini.' : 'Analisis otomatis tersedia saat terhubung ke backend. Pilih bentuk wajah yang paling mirip dengan Anda.' }}</p>
               </div>
             </div>
           </div>

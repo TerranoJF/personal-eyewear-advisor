@@ -1,0 +1,18 @@
+{
+  "name": "hybrid(contour_lr,w_cnn=0.3)",
+  "backbone": "efficientnet_b0",
+  "components": [
+    {
+      "name": "cnn_lr",
+      "feat": "emb"
+    },
+    {
+      "name": "contour_lr",
+      "feat": "contour"
+    }
+  ],
+  "weights": [
+    0.30000000000000004,
+    0.7
+  ]
+}

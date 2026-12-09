@@ -85,3 +85,14 @@ class PreferencesIn(BaseModel):
     style: str
     color: str
     budget: int = Field(ge=0, le=4)
+
+
+class FaceResultOut(BaseModel):
+    """Hasil analisis bentuk wajah. face_shape: oval | lonjong | kotak | bulat | hati."""
+    face_shape: str
+    confidence: float
+    probabilities: dict[str, float]
+    low_confidence: bool          # keyakinan < FACE_MIN_CONFIDENCE
+    ambiguous: bool               # dua kelas teratas hampir seimbang
+    runner_up: str | None = None  # kelas terdekat kedua
+    warnings: list[str] = []      # saran kualitas foto (menoleh, mulut terbuka, dst.)

@@ -28,7 +28,8 @@ const why = [
 ]
 
 const simShapes: { value: FaceShape; label: string; title: string }[] = [
-  { value: 'oval', label: 'Wajah Lonjong (Oval)', title: 'Wajah Lonjong' },
+  { value: 'oval', label: 'Wajah Oval', title: 'Wajah Oval' },
+  { value: 'lonjong', label: 'Wajah Lonjong', title: 'Wajah Lonjong' },
   { value: 'kotak', label: 'Wajah Persegi (Kotak)', title: 'Wajah Persegi' },
   { value: 'hati', label: 'Wajah Hati (Segitiga)', title: 'Wajah Hati' },
 ]

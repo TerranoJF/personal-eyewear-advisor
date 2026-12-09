@@ -2,9 +2,10 @@
 import { ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import CameraCapture from './CameraCapture.vue'
 
 // Validasi sisi-klien: format, ukuran, resolusi (FR-01 / NFR-05). Validasi final tetap di backend.
-const emit = defineEmits<{ picked: [url: string] }>()
+const emit = defineEmits<{ picked: [url: string, file: File] }>()
 const MAX_MB = 5
 const MIN_PX = 480
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -14,6 +15,9 @@ const camera = ref<HTMLInputElement>()
 const error = ref('')
 const busy = ref(false)
 const dragging = ref(false)
+const showCamera = ref(false)
+function onCaptured(file: File) { showCamera.value = false; handle(file) } // foto kamera divalidasi sama seperti unggahan
+function useFileFallback() { showCamera.value = false; camera.value?.click() }
 
 function measure(url: string) {
   return new Promise<{ w: number; h: number }>((res, rej) => {
@@ -34,7 +38,7 @@ async function handle(file?: File) {
   try {
     const { w, h } = await measure(url)
     if (Math.min(w, h) < MIN_PX) { URL.revokeObjectURL(url); error.value = `Resolusi terlalu kecil (${w}×${h}). Minimal ${MIN_PX}px pada sisi terpendek.`; return }
-    emit('picked', url)
+    emit('picked', url, file)
   } catch (e) {
     URL.revokeObjectURL(url)
     error.value = (e as Error).message
@@ -61,7 +65,8 @@ function onDrop(e: DragEvent) { dragging.value = false; handle(e.dataTransfer?.f
       <p class="mt-1 text-xs text-muted">atau klik untuk memilih file (JPG, PNG, maks {{ MAX_MB }} MB)</p>
       <p class="eyebrow mt-4">Pencahayaan netral · posisi tegak</p>
     </div>
-    <BaseButton variant="outline" size="sm" block class="mt-3" @click="camera?.click()"><AppIcon name="camera" :size="14" />Gunakan kamera perangkat</BaseButton>
+    <BaseButton variant="outline" size="sm" block class="mt-3" @click="showCamera = true"><AppIcon name="camera" :size="14" />Gunakan kamera perangkat</BaseButton>
     <p v-if="error" class="mt-3 text-sm text-danger" role="alert">{{ error }}</p>
+    <CameraCapture v-if="showCamera" @captured="onCaptured" @close="showCamera = false" @fallback="useFileFallback" />
   </div>
 </template>

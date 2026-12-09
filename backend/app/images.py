@@ -39,8 +39,8 @@ class ImageError(Exception):
         self.status = status
 
 
-def process_upload(raw: bytes) -> Image.Image:
-    """Validasi file unggahan; kembalikan gambar RGB yang sudah dinormalisasi."""
+def _decode(raw: bytes) -> Image.Image:
+    """Dekode + cek ukuran berkas & format dari ISI file; hasilnya RGB dengan orientasi EXIF sudah diluruskan."""
     if len(raw) > MAX_BYTES:
         raise ImageError(f"Ukuran foto melebihi {MAX_BYTES // 1024 // 1024} MB.", 413)
     try:
@@ -51,11 +51,29 @@ def process_upload(raw: bytes) -> Image.Image:
         raise ImageError("File bukan gambar yang valid.")
     if fmt not in ALLOWED_FORMATS:
         raise ImageError("Format tidak didukung. Gunakan JPG, PNG, atau WebP.")
-    img = ImageOps.exif_transpose(img).convert("RGB")
+    return ImageOps.exif_transpose(img).convert("RGB")
+
+
+def process_upload(raw: bytes) -> Image.Image:
+    """Validasi foto PRODUK (admin); kembalikan gambar yang sudah dinormalisasi."""
+    img = _decode(raw)
     min_w, min_h = min_size()
     if img.width < min_w or img.height < min_h:
         raise ImageError(f"Resolusi terlalu kecil ({img.width}×{img.height}). Minimal {min_w}×{min_h} px.")
     img.thumbnail((MAX_EDGE, MAX_EDGE))
+    return img
+
+
+USER_MIN_EDGE = 480   # sisi terpendek foto wajah
+USER_MAX_EDGE = 1280  # diperkecil agar analisis cepat
+
+
+def process_user_photo(raw: bytes) -> Image.Image:
+    """Validasi foto WAJAH pengguna. Hanya diproses di memori, tidak pernah ditulis ke disk (FR-15)."""
+    img = _decode(raw)
+    if min(img.size) < USER_MIN_EDGE:
+        raise ImageError(f"Resolusi foto terlalu kecil ({img.width}×{img.height}). Minimal {USER_MIN_EDGE}px pada sisi terpendek.")
+    img.thumbnail((USER_MAX_EDGE, USER_MAX_EDGE))
     return img
 
 
