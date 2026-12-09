@@ -49,12 +49,13 @@ Hanya ada **dua dependensi runtime**: `vue` dan `vue-router`.
 
 ## 2. Cara Menjalankan
 
-Prasyarat: Node.js 18+ (disarankan 20+).
+Prasyarat: Node.js 20+ (disarankan 22+).
 
 ```bash
 npm install
 cp .env.example .env     # lalu sesuaikan, lihat bagian 3
 npm run dev              # server dev Vite
+npm test                 # tes unit dengan Vitest
 npm run build            # type-check + build produksi ke dist/
 npm run preview          # pratinjau hasil build
 ```
@@ -63,9 +64,8 @@ npm run preview          # pratinjau hasil build
 |---|---|
 | `dev` | Menjalankan Vite dev server dengan hot reload |
 | `build` | `vue-tsc --noEmit && vite build` |
+| `test` | Menjalankan tes unit Vitest |
 | `preview` | Menyajikan folder `dist/` secara lokal |
-
-> **Penting:** `npm run build` saat ini gagal di langkah `vue-tsc` karena satu baris di `tsconfig.json`. Lihat [bagian 15](#15-masalah-yang-diketahui--saran) untuk perbaikannya.
 
 ---
 
@@ -444,26 +444,17 @@ Foto diletakkan di `public/images/` dan dilayani sebagai `/images/...`:
 
 ## 15. Masalah yang Diketahui & Saran
 
-### 1. `npm run build` gagal (perlu diperbaiki)
-`tsconfig.json` berisi `"ignoreDeprecations": "6.0"`, padahal TypeScript yang terpasang `~5.6.3`. Hasilnya:
-
-```
-tsconfig.json(14,27): error TS5103: Invalid value for '--ignoreDeprecations'.
-```
-
-Karena script `build` menjalankan `vue-tsc` lebih dulu, build berhenti. **Perbaikan:** hapus baris `"ignoreDeprecations": "6.0"` dari `tsconfig.json`. (`npx vite build` saja sudah berhasil, 92 modul, tanpa error.)
-
-### 2. `.env` bernilai `VITE_USE_API=true`
+### 1. `.env` bernilai `VITE_USE_API=true`
 Tanpa backend yang menyala di `localhost:8000`, halaman beranda, katalog, dan detail akan menampilkan pesan error "Tidak dapat terhubung ke server". Untuk demo atau pengumpulan tugas tanpa backend, ubah menjadi `VITE_USE_API=false`.
 
-### 3. Foto lokal belum ada
+### 2. Foto lokal belum ada
 Isi `public/images/` sesuai tabel di [bagian 12](#12-aset-gambar--ikon) agar tampilan tidak memakai ilustrasi cadangan.
 
-### 4. Kredensial demo ada di kode
+### 3. Kredensial demo ada di kode
 `DEMO` di `services/auth.ts` hanya dipakai di mode statis dan memang ditandai tidak aman. Jangan dipakai di produksi.
 
-### 5. Rekomendasi dihitung di klien
+### 4. Rekomendasi dihitung di klien
 Sesuai catatan di kode, logika `recommend.ts` direncanakan pindah ke backend. Selama masih di klien, siapa pun dapat melihat bobot dan aturannya.
 
-### 6. Ketergantungan font eksternal
+### 5. Ketergantungan font eksternal
 Font dimuat dari Google Fonts. Tanpa internet, tampilan jatuh ke font cadangan (Georgia / system-ui).

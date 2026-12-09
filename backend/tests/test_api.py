@@ -27,6 +27,21 @@ def test_health(client):
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
+def test_categories_contract(client):
+    categories = client.get("/api/categories").json()
+    assert categories["usage"] == ["harian", "kantor", "olahraga", "mengemudi", "layar"]
+    assert categories["style"] == ["minimalis", "klasik", "modern", "vintage", "bold", "elegan"]
+    assert set(categories["color"]) == {"hitam", "tortoise", "emas", "perak", "cokelat", "transparan"}
+    assert categories["face_shape"] == ["oval", "lonjong", "kotak", "bulat", "hati"]
+    assert categories["budget"][-1] == {"name": "Bespoke", "min": 2_000_000, "max": None}
+
+
+def test_recommendations_masih_mengembalikan_501(client):
+    response = client.post("/api/recommendations")
+    assert response.status_code == 501
+    assert response.json()["detail"] == "Recommendation engine belum diimplementasikan"
+
+
 def test_public_hanya_produk_aktif(client):
     items = client.get("/api/frames").json()
     assert len(items) == 10

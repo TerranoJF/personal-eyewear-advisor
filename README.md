@@ -89,7 +89,7 @@ personal-eyewear-advisor/
 
 | Kebutuhan | Versi | Catatan |
 |---|---|---|
-| Node.js | LTS (18+) | untuk frontend. Cek: `node -v` |
+| Node.js | LTS (20+) | untuk frontend dan tes unit. Cek: `node -v` |
 | Python | **3.11** (3.10–3.12) | Hindari 3.13+: mediapipe 0.10.14 belum mendukung. Cek: `python --version` |
 | Git | terbaru | opsional |
 | Internet | sekali | mengunduh bobot EfficientNet (~20 MB) saat pertama memuat model wajah |
@@ -309,17 +309,18 @@ Hanya produk berstatus `active` yang direkomendasikan. Hasil disertai alasan per
 
 ## Pengujian
 
-**Backend** (35 tes, tidak butuh torch/mediapipe karena model ditiru):
+**Backend** (33 tes, tidak butuh torch/mediapipe karena model ditiru):
 ```powershell
 cd backend
 pip install -r requirements-dev.txt
 pytest
 ```
-Mencakup: login & token, CRUD, status, filter, upload/ganti/hapus foto, validasi file, aturan "aktif wajib foto depan", sesi & preferensi, pembungkus analisis wajah, deteksi file model yang salah salin.
+Mencakup: login & token, CRUD, status, filter, kategori API, upload/ganti/hapus foto, validasi file, aturan "aktif wajib foto depan", sesi & preferensi, pembungkus analisis wajah, deteksi file model yang salah salin, dan status endpoint rekomendasi.
 
-**Frontend** (cek tipe + build):
+**Frontend** (tes unit, cek tipe, dan build):
 ```powershell
 cd frontend
+npm test
 npm run build
 ```
 

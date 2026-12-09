@@ -3,7 +3,7 @@ import { BUDGETS, COLORS, FACE_SHAPES, STYLES, USAGES, joinLabels, labelOf } fro
 import { rupiah } from '@/data/format'
 
 // Bobot sesuai SRS: face 30, style 25, usage 20, budget 15, color 10.
-// CATATAN: perhitungan sisi-klien sementara; bentuk wajah dipilih manual (belum ada Face Analysis).
+// CATATAN: skor dihitung di klien; analisis bentuk wajah otomatis tersedia melalui backend.
 // Akan dipindah ke Recommendation Engine di backend.
 export const WEIGHTS: Record<PartKey, number> = { face: 30, style: 25, usage: 20, budget: 15, color: 10 }
 
