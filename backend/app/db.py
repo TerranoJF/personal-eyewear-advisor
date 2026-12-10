@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
@@ -21,3 +22,8 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def drop_legacy_analytics_table(database_engine: Engine) -> None:
+    with database_engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE IF EXISTS analytics_events")

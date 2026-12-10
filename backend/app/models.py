@@ -91,12 +91,3 @@ class AdvisorSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     preferences: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     face_attrs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-
-
-class AnalyticsEvent(Base):
-    """Opsional (UC-11). Tidak menyimpan foto/identitas."""
-    __tablename__ = "analytics_events"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    session_id: Mapped[str] = mapped_column(String(36), index=True)
-    event_type: Mapped[str] = mapped_column(String(40))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

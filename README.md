@@ -40,7 +40,6 @@ Acuan: [`docs/SRS.pdf`](docs/SRS.pdf) dan [`docs/SDD.pdf`](docs/SDD.pdf).
 | Foto produk (4 slot per produk, upload + validasi + thumbnail) | Selesai, dites |
 | Analisis bentuk wajah 5 kelas (MediaPipe + model hybrid) | Terintegrasi. **Opsional**: butuh file model hasil training di `backend/face_model/` (tidak ikut repo) |
 | Skor rekomendasi | Dihitung di **frontend** (`services/recommend.ts`). Recommendation Engine di backend belum (`POST /api/recommendations` mengembalikan 501) |
-| Analytics (UC-11) | Belum. Tabel `analytics_events` sudah ada, pencatatan event belum |
 
 ---
 
@@ -266,7 +265,7 @@ Kode status yang dipakai: `401` tidak terautentikasi, `404` tidak ditemukan, `40
 
 ## Data & penyimpanan
 
-**Database** (`backend/app.db`, SQLite): `products`, `product_images`, `admin_users`, `advisor_session`, `analytics_events`. Untuk mereset: hentikan backend, hapus `app.db`, jalankan ulang.
+**Database** (`backend/app.db`, SQLite): `products`, `product_images`, `admin_users`, `advisor_session`. Saat startup, backend menghapus tabel legacy `analytics_events` jika masih ada. Untuk mereset: hentikan backend, hapus `app.db`, jalankan ulang.
 
 **Status produk:** `active` (tampil di toko), `inactive`, `pending` (menunggu validasi), `revision`.
 
@@ -388,13 +387,11 @@ Pengujian dengan model wajah **asli** dilakukan manual: `python -m app.face_anal
 | UC-07 | Login admin | Selesai (JWT) |
 | UC-08 / UC-09 | CRUD / aktif-nonaktif produk | Selesai |
 | UC-10 | Validasi produk masuk | Selesai |
-| UC-11 | Analytics (opsional) | Belum: tabel ada, event belum dicatat |
 
 **Rencana lanjutan**
 1. Recommendation Engine di backend (pindahkan `services/recommend.ts`) dan aktifkan `POST /api/recommendations`.
-2. Pencatatan event analytics (UC-11).
-3. Uji dengan PostgreSQL (`DATABASE_URL` + driver `psycopg`) dan deployment terpisah frontend/backend.
-4. Tes frontend otomatis dan pipeline CI.
+2. Uji dengan PostgreSQL (`DATABASE_URL` + driver `psycopg`) dan deployment terpisah frontend/backend.
+3. Tes frontend otomatis dan pipeline CI.
 
 ---
 
