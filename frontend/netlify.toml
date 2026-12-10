@@ -1,0 +1,10 @@
+# Base directory (/frontend) diatur di pengaturan project Netlify.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# SPA (vue-router history mode): semua rute diarahkan ke index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
