@@ -9,10 +9,10 @@
 }
 
 @layer components {
-  .container-page { @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8; }
+  .container-page { @apply mx-auto w-full max-w-[1200px] px-8 sm:px-6 lg:px-8; }
   .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-brown; }
   .caps { @apply text-[11px] font-medium uppercase tracking-[0.12em] text-muted; }
-  .panel { @apply rounded-2xl bg-white shadow-card; }
+  .panel { @apply rounded-2xl border border-line bg-white shadow-card; }
   .field { @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-brown; }
   .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.1em]; }
   .chip { @apply inline-flex cursor-pointer items-center gap-2 rounded-full bg-sand px-4 py-2 text-xs font-medium transition-colors hover:bg-stone; }

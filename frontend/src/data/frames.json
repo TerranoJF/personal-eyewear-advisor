@@ -38,15 +38,18 @@
     "variants": [
       {
         "name": "Hitam Doff",
-        "hex": "#1B1B1B"
+        "hex": "#1B1B1B",
+        "color": "hitam"
       },
       {
         "name": "Emas Champagne",
-        "hex": "#D9B97A"
+        "hex": "#D9B97A",
+        "color": "emas"
       },
       {
         "name": "Abu Perak",
-        "hex": "#BDBDBD"
+        "hex": "#BDBDBD",
+        "color": "perak"
       }
     ]
   },

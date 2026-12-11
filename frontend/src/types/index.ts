@@ -9,7 +9,7 @@ export type ImageSlot = 'front' | 'side' | 'worn' | 'detail'
 /** Foto produk dari backend. Urutan array = urutan tampil. */
 export interface FrameImage { slot: ImageSlot; url: string; thumbUrl: string }
 
-export interface Variant { name: string; hex: string }
+export interface Variant { name: string; hex: string; color?: ColorKey; imageUrl?: string }
 
 export interface Frame {
   id: number

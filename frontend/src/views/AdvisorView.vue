@@ -4,12 +4,12 @@ import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
-import GlassesArt from '@/components/product/GlassesArt.vue'
 import PhotoDropzone from '@/components/advisor/PhotoDropzone.vue'
 import { SAMPLE_MODELS, useAdvisor } from '@/composables/useAdvisor'
-import { BUDGETS, COLORS, FACE_SHAPES, STYLES, STYLE_ART, USAGES } from '@/data/categories'
+import { BUDGETS, COLORS, FACE_SHAPES, STYLES, USAGES } from '@/data/categories'
 import { USE_API } from '@/services/api'
 import { WEIGHTS } from '@/services/recommend'
+import type { Style } from '@/types'
 
 const router = useRouter()
 const adv = useAdvisor()
@@ -29,13 +29,21 @@ async function submit() {
 
 const weights = [
   { k: 'Kecocokan wajah', v: WEIGHTS.face, c: 'bg-ink' }, { k: 'Gaya frame', v: WEIGHTS.style, c: 'bg-ink' },
-  { k: 'Penggunaan', v: WEIGHTS.usage, c: 'bg-brown' }, { k: 'Anggaran', v: WEIGHTS.budget, c: 'bg-brown' }, { k: 'Warna', v: WEIGHTS.color, c: 'bg-stone' },
+  { k: 'Penggunaan', v: WEIGHTS.usage, c: 'bg-brown' }, { k: 'Anggaran', v: WEIGHTS.budget, c: 'bg-brown' }, { k: 'Warna', v: WEIGHTS.color, c: 'bg-muted' },
 ]
 const tabs = [
   { n: '01', t: 'Foto wajah', done: () => adv.photoDone.value },
   { n: '02', t: 'Preferensi gaya', done: () => adv.prefsDone.value },
   { n: '03', t: 'Rekomendasi', done: () => false },
 ]
+const STYLE_IMAGES: Record<Style, string> = {
+  minimalis: '/images/frames/Minimalis.jpeg',
+  klasik: '/images/frames/Klasik.jpeg',
+  modern: '/images/frames/Modern.jpeg',
+  vintage: '/images/frames/Vintage.jpeg',
+  bold: '/images/frames/Bold.jpeg',
+  elegan: '/images/frames/Elegan.jpeg',
+}
 </script>
 
 <template>
@@ -110,7 +118,7 @@ const tabs = [
             <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori A: Penggunaan</span><span class="caps !text-[10px] !text-brown">Dapat pilih lebih dari satu</span></legend>
             <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <button v-for="u in USAGES" :key="u.value" type="button" :aria-pressed="state.usages.includes(u.value)" class="rounded-lg px-2 py-4 text-center transition-colors" :class="state.usages.includes(u.value) ? 'bg-ink text-white' : 'bg-sand hover:bg-stone'" @click="adv.toggleUsage(u.value)">
-                <span class="mx-auto grid h-8 w-8 place-items-center rounded-lg" :class="state.usages.includes(u.value) ? 'bg-white/15' : 'bg-white'"><AppIcon :name="u.icon" :size="16" /></span>
+                <span class="mx-auto grid h-12 w-12 place-items-center rounded-xl" :class="state.usages.includes(u.value) ? 'bg-white/15' : 'bg-white'"><AppIcon :name="u.icon" :size="24" /></span>
                 <span class="mt-2 block text-sm font-medium">{{ u.label }}</span><span class="mt-0.5 block text-[9px] font-semibold uppercase tracking-wider opacity-60">{{ u.sub }}</span>
               </button>
             </div>
@@ -119,9 +127,20 @@ const tabs = [
           <fieldset class="mt-8">
             <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori B: Gaya Frame</span><span class="caps !text-[10px] !text-brown">Pilih satu</span></legend>
             <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <button v-for="s in STYLES" :key="s.value" type="button" :aria-pressed="state.style === s.value" class="flex min-h-[110px] flex-col justify-between rounded-lg p-4 text-left transition-colors" :class="state.style === s.value ? 'bg-ink text-white' : 'bg-sand hover:bg-stone'" @click="state.style = s.value">
-                <span class="flex items-start justify-between font-medium">{{ s.label }}<span class="grid h-4 w-4 place-items-center rounded-full border" :class="state.style === s.value ? 'border-peach text-peach' : 'border-stone'"><AppIcon v-if="state.style === s.value" name="check" :size="10" /></span></span>
-                <GlassesArt :shape="STYLE_ART[s.value]" class="mx-auto w-20" />
+              <button
+                v-for="s in STYLES"
+                :key="s.value"
+                type="button"
+                :aria-pressed="state.style === s.value"
+                class="group relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-[#f8f7f2] text-left transition-all duration-200 focus-visible:outline-offset-4"
+                :class="state.style === s.value ? 'border-ink shadow-lg' : 'border-line hover:border-ink/70 hover:shadow-lg'"
+                @click="state.style = s.value"
+              >
+                <img :src="STYLE_IMAGES[s.value]" :alt="`Frame gaya ${s.label}`" class="absolute inset-0 h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
+                <span class="absolute left-2.5 top-2.5 rounded-md bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-ink shadow-sm sm:left-3 sm:top-3 sm:text-sm">{{ s.label }}</span>
+                <span v-if="state.style === s.value" class="absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full bg-ink text-white shadow-sm sm:right-3 sm:top-3">
+                  <AppIcon name="check" :size="14" />
+                </span>
               </button>
             </div>
           </fieldset>
@@ -137,7 +156,7 @@ const tabs = [
           </fieldset>
 
           <fieldset class="mt-8">
-            <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori D: Rentang Anggaran</span><span class="caps !text-[10px] !text-brown">Termasuk lensa</span></legend>
+            <legend class="flex w-full items-baseline justify-between"><span class="font-semibold">Kategori D: Rentang Anggaran</span><span class="caps !text-[10px] !text-brown">Termasuk Lensa Biasa</span></legend>
             <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <button v-for="(b, i) in BUDGETS" :key="b.name" type="button" :aria-pressed="state.budget === i" class="rounded-lg p-4 text-left transition-colors" :class="state.budget === i ? 'bg-ink text-white' : 'bg-sand hover:bg-stone'" @click="state.budget = i">
                 <span class="block text-[10px] font-semibold uppercase tracking-wider" :class="state.budget === i ? 'text-peach' : 'text-muted'">{{ b.name }}</span>

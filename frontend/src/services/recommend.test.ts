@@ -27,4 +27,17 @@ describe('recommendations', () => {
     expect(results.map(({ frame }) => frame.sku)).toEqual(['BEST', 'WORSE'])
     expect(results[0].score).toBeGreaterThan(results[1].score)
   })
+
+  it('matches a requested color available in a frame variant without changing its score weight', () => {
+    const frame = makeFrame({
+      color: 'emas',
+      colorName: 'Emas',
+      variants: [{ name: 'Hitam Doff', hex: '#1B1B1B', color: 'hitam' }],
+    })
+
+    const result = scoreFrame(frame, matchingPreferences)
+
+    expect(result.parts.color).toBe(1)
+    expect(result.score).toBe(100)
+  })
 })

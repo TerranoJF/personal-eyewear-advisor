@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingState from '@/components/ui/LoadingState.vue'
@@ -14,6 +15,12 @@ onMounted(loadPublic)
 
 const q = ref('')
 const sort = ref('populer')
+const sortOptions = [
+  { value: 'populer', label: 'Paling Populer' },
+  { value: 'murah', label: 'Harga Terendah' },
+  { value: 'mahal', label: 'Harga Tertinggi' },
+  { value: 'nama', label: 'Nama A–Z' },
+]
 const face = ref('')
 const style = ref('')
 const color = ref('')
@@ -55,9 +62,10 @@ function reset() { q.value = ''; face.value = ''; style.value = ''; color.value 
           <AppIcon name="search" :size="16" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/70" />
           <input v-model="q" type="search" aria-label="Cari frame" placeholder="Cari nama frame, material, atau brand…" class="w-full rounded-lg bg-sand py-3.5 pl-11 pr-4 text-sm placeholder:text-muted/70" />
         </div>
-        <label class="flex items-center gap-3"><span class="caps">Urutkan</span>
-          <select v-model="sort" class="rounded-lg bg-sand px-4 py-3 text-sm"><option value="populer">Paling Populer</option><option value="murah">Harga Terendah</option><option value="mahal">Harga Tertinggi</option><option value="nama">Nama A–Z</option></select>
-        </label>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <span class="caps">Urutkan</span>
+          <BaseSelect v-model="sort" :options="sortOptions" label="Urutkan" appearance="filter" :full-width="false" />
+        </div>
       </div>
       <hr class="my-6 border-line" />
       <div class="space-y-4">
@@ -85,7 +93,7 @@ function reset() { q.value = ''; face.value = ''; style.value = ''; color.value 
       <div class="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div class="max-w-xl"><p class="eyebrow !text-ink/70">Konsultasi digital mandiri</p>
           <h2 class="mt-2 text-3xl">Belum yakin bentuk yang pas dengan wajah Anda?</h2>
-          <p class="mt-2 text-sm leading-relaxed text-ink/70">Gunakan kurator anatomi wajah eyeframe untuk mendeteksi proporsi rahang, tulang pipi, dan lebar dahi hanya dalam 3 detik tanpa instalasi aplikasi.</p></div>
+          <p class="mt-2 text-sm leading-relaxed text-ink/70">Dapatkan perkiraan bentuk wajah dan rekomendasi frame tanpa perlu memasang aplikasi.</p></div>
         <BaseButton to="/advisor" size="lg" caps>Coba cari frame sesuai wajah <AppIcon name="sparkle" :size="15" /></BaseButton>
       </div>
       <span class="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full border border-ink/10" /><span class="pointer-events-none absolute -right-4 -top-8 h-72 w-72 rounded-full border border-ink/10" />

@@ -57,8 +57,6 @@ const print = () => window.print()
     </div>
 
     <div class="container-page py-10">
-      <p class="mb-5 rounded-lg bg-peach/40 px-4 py-3 text-xs">Hasil ini dihitung dari data statis dan bentuk wajah pilihan Anda; analisis wajah otomatis menyusul di tahap berikutnya.</p>
-
       <!-- Rekomendasi utama -->
       <article class="panel overflow-hidden p-5 sm:p-10">
         <div class="flex flex-wrap items-center justify-between gap-2"><p class="eyebrow !text-ink/70">{{ sel === 0 ? 'Rekomendasi utama' : `Peringkat #${sel + 1}` }} <span class="text-muted">· Sesi {{ sessionId }}</span></p><span class="inline-flex items-center gap-1.5 rounded bg-sand px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider"><AppIcon name="star" :size="12" />Pilihan terbaik #{{ sel + 1 }}</span></div>
@@ -89,7 +87,7 @@ const print = () => window.print()
       </article>
 
       <!-- Rincian -->
-      <section class="mt-10 rounded-2xl bg-stone/60 p-5 sm:p-10">
+      <section class="mt-10 rounded-2xl bg-sand p-5 sm:p-10">
         <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div><p class="eyebrow">Laporan kesesuaian</p><h2 class="mt-2 text-3xl sm:text-4xl">Rincian Penilaian Rekomendasi</h2><p class="mt-2 text-sm text-muted">Penilaian objektif berdasarkan 5 parameter bentuk wajah dan gaya pribadi Anda.</p></div>
           <div class="flex items-center gap-4 rounded-xl bg-white px-5 py-3"><div><p class="caps !text-[9px]">Total kecocokan</p><p class="font-display text-2xl">{{ top.score }}% Cocok</p></div><span class="grid h-11 w-11 place-items-center rounded-lg bg-sand"><AppIcon name="check-circle" :size="22" /></span></div>
@@ -98,9 +96,8 @@ const print = () => window.print()
           <div v-for="(d, i) in details" :key="d.key" class="panel p-5" :class="i < 3 ? 'md:col-span-2' : i === 3 ? 'md:col-span-2' : 'md:col-span-4'">
             <div class="flex items-start justify-between"><p class="font-mono text-[10px] uppercase tracking-wider text-muted">Bobot {{ d.weight }}% · Parameter {{ d.n }}</p><p class="font-display text-xl">{{ d.points }}<span class="font-mono text-xs text-muted"> / {{ d.weight }}.0</span></p></div>
             <h3 class="mt-1 text-xl font-semibold">{{ d.title }}</h3>
-            <p class="mt-1 min-h-[2.5rem] text-xs leading-relaxed text-muted">{{ d.desc }}</p>
+            <p class="mt-1 text-xs leading-relaxed text-muted">{{ d.desc }}</p>
             <div class="mt-3 h-1.5 rounded-full bg-sand"><div class="h-full rounded-full" :class="d.key === 'budget' ? 'bg-brown' : 'bg-ink'" :style="{ width: d.ratio * 100 + '%' }" /></div>
-            <p class="mt-2 flex justify-between gap-2 font-mono text-[10px] font-semibold"><span>{{ d.meta }}</span><span class="text-brown">{{ d.tag }}</span></p>
           </div>
         </div>
       </section>
@@ -116,16 +113,15 @@ const print = () => window.print()
             <div class="mt-3 aspect-square overflow-hidden rounded-lg"><SmartImage :src="mainImage(r.frame, true)" :alt="r.frame.name" :shape="r.frame.shape" :color="colorHex(r.frame.color)" /></div>
             <p class="mt-4 text-[10px] font-semibold uppercase tracking-wider text-muted">{{ r.frame.brand }}</p>
             <h3 class="text-2xl leading-tight">{{ r.frame.name }}</h3>
-            <p class="mt-1 line-clamp-2 text-xs text-muted">{{ r.frame.subtitle }}</p>
-            <div class="mt-auto flex items-center justify-between pt-4 text-[10px] uppercase text-muted"><span>{{ r.frame.material }} {{ r.frame.shapeLabel }}</span><span class="font-display text-lg normal-case text-ink">{{ rupiah(r.frame.price) }}</span></div>
+            <div class="mt-auto flex items-center justify-between pt-4"><span class="text-xs text-muted">{{ r.frame.shapeLabel }}</span><span class="font-display text-lg text-ink">{{ rupiah(r.frame.price) }}</span></div>
             <button class="mt-3 inline-flex items-center justify-center gap-2 rounded bg-sand py-2.5 text-xs font-medium hover:bg-stone" @click="compare(i)">Bandingkan <AppIcon name="arrow-right" :size="13" /></button>
           </article>
         </div>
       </section>
 
       <!-- Eksplorasi skenario -->
-      <section class="mt-12 rounded-2xl bg-stone/60 p-5 sm:p-10">
-        <div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Penyesuaian preferensi</p><h2 class="mt-2 text-3xl">Coba Kombinasi Gaya Lain</h2><p class="mt-1 text-sm text-muted">Ubah pilihan gaya atau anggaran untuk melihat alternatif kacamata secara langsung.</p></div><span class="hidden items-center gap-1.5 rounded bg-white px-3 py-1.5 text-[11px] sm:inline-flex"><AppIcon name="shield" :size="13" />Data wajah tersimpan aman</span></div>
+      <section class="mt-12 rounded-2xl bg-sand p-5 sm:p-10">
+        <div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Penyesuaian preferensi</p><h2 class="mt-2 text-3xl">Coba Kombinasi Gaya Lain</h2><p class="mt-1 text-sm text-muted">Ubah pilihan gaya atau anggaran untuk melihat alternatif kacamata secara langsung.</p></div></div>
         <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           <div><p class="caps !text-ink">Pilihan gaya</p><div class="mt-2 grid grid-cols-2 gap-1.5"><button v-for="s in exploreStyles" :key="s.value" class="rounded bg-white px-3 py-2.5 text-xs" :class="draft.style === s.value ? '!bg-ink text-white' : 'hover:bg-sand'" @click="draft.style = s.value as Style">{{ s.label }}</button></div></div>
           <div><p class="caps !text-ink">Rentang anggaran</p><div class="mt-2 grid grid-cols-2 gap-1.5"><button v-for="(b, i) in BUDGETS" :key="b.name" class="rounded bg-white px-3 py-2.5 text-xs" :class="draft.budget === i ? '!bg-ink text-white' : 'hover:bg-sand'" @click="draft.budget = i">{{ b.short }}</button></div></div>

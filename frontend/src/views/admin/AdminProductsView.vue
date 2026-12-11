@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import ProductFormModal from '@/components/product/ProductFormModal.vue'
@@ -13,7 +14,7 @@ import { useFrames } from '@/stores/framesStore'
 import type { Frame } from '@/types'
 
 const { catalog, byStatus, add, update, remove, setStatus, canReset, reset } = useFrames()
-const PER = 5
+const PER = 10
 const q = ref(''); const status = ref(''); const style = ref(''); const brand = ref('')
 const page = ref(1)
 const editing = ref<Frame | null>(null)
@@ -23,6 +24,13 @@ const toast = ref('')
 let timer: ReturnType<typeof setTimeout>
 
 const brands = computed(() => [...new Set(catalog.value.map((f) => f.brand))].sort())
+const statusOptions = computed(() => [
+  { value: '', label: `Semua Status (${catalog.value.length})` },
+  { value: 'active', label: 'Aktif' },
+  { value: 'inactive', label: 'Nonaktif' },
+])
+const styleOptions = [{ value: '', label: 'Semua Gaya' }, ...STYLES]
+const brandOptions = computed(() => [{ value: '', label: 'Semua Brand' }, ...brands.value.map((value) => ({ value, label: value }))])
 const list = computed(() => {
   const s = q.value.trim().toLowerCase()
   return catalog.value.filter((f) => (!s || `${f.name} ${f.brand} ${f.sku}`.toLowerCase().includes(s)) && (!status.value || f.status === status.value) && (!style.value || f.style === style.value) && (!brand.value || f.brand === brand.value))
@@ -30,15 +38,16 @@ const list = computed(() => {
 const pages = computed(() => Math.max(1, Math.ceil(list.value.length / PER)))
 const rows = computed(() => list.value.slice((page.value - 1) * PER, page.value * PER))
 watch([q, status, style, brand], () => (page.value = 1))
+watch(pages, (count) => { if (page.value > count) page.value = count })
 
 const stats = computed(() => {
   const total = catalog.value.length
   const act = byStatus('active').length
   return [
-    { l: 'Total produk', v: total, i: 'glasses', note: `${new Set(catalog.value.map((f) => f.brand)).size} brand terdaftar`, tag: '100% Terdaftar', bar: 'bg-stone' },
+    { l: 'Total produk', v: total, i: 'grid', note: `${new Set(catalog.value.map((f) => f.brand)).size} brand terdaftar`, tag: 'Katalog', bar: 'bg-stone' },
     { l: 'Produk aktif', v: act, i: 'store', note: 'Siap tampil di toko online', tag: `${total ? Math.round((act / total) * 1000) / 10 : 0}% Tayang`, bar: 'bg-ink' },
     { l: 'Produk nonaktif', v: byStatus('inactive').length, i: 'eye-off', note: 'Stok habis atau reservasi khusus', tag: 'Draft / Arsip', bar: 'bg-stone' },
-    { l: 'Menunggu validasi', v: byStatus('pending').length, i: 'clipboard', note: 'Batch kurasi dari optik/brand', tag: 'Perlu Review', bar: 'bg-brown' },
+    { l: 'Menunggu validasi', v: byStatus('pending').length, i: 'clipboard', note: 'Perlu ditinjau sebelum tampil', tag: 'Perlu Review', bar: 'bg-brown' },
   ]
 })
 const faceDist = computed(() => FACE_SHAPES.map((s) => { const n = catalog.value.filter((f) => f.faceShapes.includes(s.value)).length; return { label: s.long, n, pct: catalog.value.length ? Math.round((n / catalog.value.length) * 100) : 0 } }))
@@ -97,13 +106,13 @@ const stockText = (f: Frame) => (f.stock === 0 ? 'RESTOCK LAB (0 PCS)' : f.stock
 
     <section class="panel mt-6 p-5" aria-label="Filter produk">
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
-        <div class="relative"><AppIcon name="search" :size="16" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" /><input v-model="q" type="search" aria-label="Cari frame" placeholder="Cari frame berdasarkan nama, SKU…" class="w-full rounded-lg bg-sand py-3 pl-11 pr-3 text-sm" /></div>
-        <label class="flex items-center gap-2 rounded-lg bg-sand px-4"><span class="caps !text-[10px]">Status:</span><select v-model="status" class="w-full bg-transparent py-3 text-sm"><option value="">Semua Status ({{ catalog.length }})</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
-        <label class="flex items-center gap-2 rounded-lg bg-sand px-4"><span class="caps !text-[10px]">Gaya:</span><select v-model="style" class="w-full bg-transparent py-3 text-sm"><option value="">Semua Gaya</option><option v-for="s in STYLES" :key="s.value" :value="s.value">{{ s.label }}</option></select></label>
-        <label class="flex items-center gap-2 rounded-lg bg-sand px-4"><span class="caps !text-[10px]">Brand:</span><select v-model="brand" class="w-full bg-transparent py-3 text-sm"><option value="">Semua Brand</option><option v-for="b in brands" :key="b">{{ b }}</option></select></label>
+        <div class="relative flex flex-1 items-center"><AppIcon name="search" :size="16" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" /><input v-model="q" type="search" aria-label="Cari frame" placeholder="Cari frame berdasarkan nama, SKU…" class="w-full rounded-lg bg-sand py-3 pl-11 pr-3 text-sm" /></div>
+        <div class="rounded-lg bg-sand px-4 py-2"><span class="caps !text-[10px] block">Status</span><BaseSelect v-model="status" :options="statusOptions" label="Filter status" appearance="inline" /></div>
+        <div class="rounded-lg bg-sand px-4 py-2"><span class="caps !text-[10px] block">Gaya</span><BaseSelect v-model="style" :options="styleOptions" label="Filter gaya" appearance="inline" /></div>
+        <div class="rounded-lg bg-sand px-4 py-2"><span class="caps !text-[10px] block">Brand</span><BaseSelect v-model="brand" :options="brandOptions" label="Filter brand" appearance="inline" /></div>
         <button class="grid h-11 w-11 place-items-center rounded-lg hover:bg-sand" aria-label="Reset filter" @click="clearFilters"><AppIcon name="refresh" :size="18" /></button>
       </div>
-      <p class="mt-4 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider"><span>Filter aktif:</span><span class="rounded-full bg-sand px-3 py-1.5 font-mono">Menampilkan {{ list.length }} produk</span><span class="rounded-full bg-peach/50 px-3 py-1.5 font-mono">IDR Curated Index</span><span class="rounded-full bg-sand px-3 py-1.5 font-mono">Sesuai rasio geometris wajah</span></p>
+      <p class="mt-4 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider"><span>Filter aktif:</span><span class="rounded-full bg-sand px-3 py-1.5 font-mono">Menampilkan {{ list.length }} produk</span></p>
     </section>
 
     <div v-if="!list.length" class="mt-6"><EmptyState title="Tidak ada produk" hint="Ubah filter atau tambahkan produk baru."><BaseButton variant="secondary" @click="clearFilters">Reset filter</BaseButton></EmptyState></div>
@@ -134,7 +143,7 @@ const stockText = (f: Frame) => (f.stock === 0 ? 'RESTOCK LAB (0 PCS)' : f.stock
       </ul>
       <div class="flex flex-col gap-3 border-t border-line px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p>Menampilkan <b>{{ rows.length }}</b> dari <b>{{ list.length }}</b> frame terkurasi</p>
-        <div class="flex items-center gap-1 text-xs"><button class="rounded px-3 py-2 font-semibold uppercase tracking-wider disabled:text-muted/50" :disabled="page === 1" @click="page--">Sebelumnya</button><button v-for="n in pages" :key="n" class="h-8 w-8 rounded font-semibold" :class="n === page ? 'bg-ink text-white' : 'hover:bg-sand'" :aria-current="n === page" @click="page = n">{{ n }}</button><button class="rounded px-3 py-2 font-semibold uppercase tracking-wider disabled:text-muted/50" :disabled="page === pages" @click="page++">Selanjutnya</button></div>
+        <div v-if="pages > 1" class="flex items-center gap-1 text-xs"><button class="rounded px-3 py-2 font-semibold uppercase tracking-wider disabled:text-muted/50" :disabled="page === 1" @click="page--">Sebelumnya</button><button v-for="n in pages" :key="n" class="h-8 w-8 rounded font-semibold" :class="n === page ? 'bg-ink text-white' : 'hover:bg-sand'" :aria-current="n === page" @click="page = n">{{ n }}</button><button class="rounded px-3 py-2 font-semibold uppercase tracking-wider disabled:text-muted/50" :disabled="page === pages" @click="page++">Selanjutnya</button></div>
       </div>
     </section>
 

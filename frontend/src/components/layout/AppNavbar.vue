@@ -1,20 +1,54 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const open = ref(false)
+const hidden = ref(false)
+let lastScrollY = 0
 const links = [
   { to: '/', label: 'Beranda', exact: true },
-  { to: '/advisor', label: 'Cari Frame Saya' },
   { to: '/frames', label: 'Katalog Frame' },
 ]
+
+function showNavbar() {
+  hidden.value = false
+}
+
+function handleScroll() {
+  const currentY = window.scrollY
+  const delta = currentY - lastScrollY
+
+  if (currentY <= 8 || delta < -3) showNavbar()
+  else if (delta > 3 && currentY > 80) hidden.value = true
+
+  lastScrollY = currentY
+}
+
+function handlePointerMove(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && event.clientY <= 12) showNavbar()
+}
+
+onMounted(() => {
+  lastScrollY = window.scrollY
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('pointermove', handlePointerMove, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('pointermove', handlePointerMove)
+})
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur">
+  <header
+    class="sticky top-0 z-40 border-b border-line bg-white/95 shadow-sm backdrop-blur transition-transform duration-300 ease-in-out"
+    :class="hidden ? '-translate-y-full' : 'translate-y-0'"
+    @focusin="showNavbar"
+  >
     <nav class="container-page flex h-16 items-center justify-between gap-4 lg:h-[72px]" aria-label="Navigasi utama">
       <RouterLink to="/" class="flex items-center gap-4" @click="open = false">
         <BrandLogo suffix="Advisory" />

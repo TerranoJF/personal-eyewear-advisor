@@ -7,8 +7,9 @@ import { useFrames } from '@/stores/framesStore'
 import type { ColorKey, FaceShape, Preferences, Recommendation, Style, Usage } from '@/types'
 
 export const SAMPLE_MODELS: { key: string; label: string; face: FaceShape; src: string }[] = [
-  { key: 'oval', label: 'Model Oval', face: 'oval', src: '/images/models/oval.jpg' },
-  { key: 'kotak', label: 'Model Kotak / Persegi', face: 'kotak', src: '/images/models/kotak.jpg' },
+  { key: 'oval', label: 'Model Oval', face: 'oval', src: '/images/models/oval%2062.jpeg' },
+  { key: 'kotak', label: 'Model Kotak / Persegi', face: 'kotak', src: '/images/models/kotak%2073.jpeg' },
+  { key: 'lonjong', label: 'Model Lonjong', face: 'lonjong', src: '/images/models/lonjong%2093.jpeg' },
 ]
 
 // State level-modul: bertahan saat berpindah halaman (Advisor ⇄ Hasil).

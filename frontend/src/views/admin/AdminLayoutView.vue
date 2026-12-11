@@ -14,6 +14,7 @@ const { logout } = useAuth()
 const { frames, loading, error, byStatus, loadAdmin } = useFrames()
 onMounted(loadAdmin) // panel admin memuat semua status produk
 const open = ref(false)
+const desktopSidebarOpen = ref(true)
 watch(() => route.fullPath, () => (open.value = false))
 
 const nav = [
@@ -25,8 +26,8 @@ function doLogout() { logout(); router.push({ name: 'admin-login' }) }
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas lg:grid lg:grid-cols-[272px_1fr]">
-    <aside class="hidden border-r border-line bg-sand/60 lg:block">
+  <div class="min-h-screen bg-canvas lg:grid" :class="desktopSidebarOpen ? 'lg:grid-cols-[272px_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)]'">
+    <aside v-if="desktopSidebarOpen" class="hidden border-r border-line bg-sand/60 lg:block">
       <div class="sticky top-0 p-6">
         <BrandLogo /><p class="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Panel admin operator</p>
         <nav class="mt-10 space-y-1" aria-label="Menu admin">
@@ -42,7 +43,8 @@ function doLogout() { logout(); router.push({ name: 'admin-login' }) }
         <div class="flex h-16 items-center justify-between px-4 sm:px-8">
           <div class="flex items-center gap-3">
             <button class="grid h-10 w-10 place-items-center rounded-lg hover:bg-ink/5 lg:hidden" aria-label="Menu" :aria-expanded="open" @click="open = !open"><AppIcon :name="open ? 'x' : 'menu'" :size="22" /></button>
-            <p class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider"><span class="h-2 w-2 rounded-full bg-brown" />Sesi operator terhubung</p>
+            <button class="hidden h-10 w-10 place-items-center rounded-lg hover:bg-ink/5 lg:grid" :aria-label="desktopSidebarOpen ? 'Tutup sidebar admin' : 'Buka sidebar admin'" :aria-expanded="desktopSidebarOpen" @click="desktopSidebarOpen = !desktopSidebarOpen"><AppIcon name="menu" :size="20" /></button>
+            <p class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider"><span class="h-2 w-2 rounded-full bg-brown" />Panel Admin</p>
           </div>
           <div class="flex items-center gap-3"><span class="hidden text-sm text-muted sm:block">Admin Katalog</span><span class="grid h-10 w-10 place-items-center rounded-full bg-ink text-white"><AppIcon name="user" :size="18" /></span></div>
         </div>
@@ -51,7 +53,7 @@ function doLogout() { logout(); router.push({ name: 'admin-login' }) }
           <button class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm" @click="doLogout"><AppIcon name="logout" :size="18" />Keluar</button>
         </nav>
       </header>
-      <div class="px-4 py-6 sm:px-8 sm:py-8">
+      <div class="px-7 py-6 sm:px-8 sm:py-8">
         <ErrorState v-if="error" :message="error" @retry="loadAdmin" />
         <LoadingState v-else-if="loading && !frames.length" label="Memuat data katalog…" />
         <RouterView v-else />

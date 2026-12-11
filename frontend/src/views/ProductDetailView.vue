@@ -10,7 +10,7 @@ import { BUDGETS, FACE_SHAPES, colorHex, joinLabels } from '@/data/categories'
 import { frameImages, mainImage, rupiah } from '@/data/format'
 import { scoreFrame } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
-import type { Frame } from '@/types'
+import type { Frame, Variant } from '@/types'
 
 const props = defineProps<{ id: string }>()
 const { publicFrames, fetchOne, loadPublic } = useFrames()
@@ -38,10 +38,13 @@ async function load() {
 onMounted(load)
 watch(() => props.id, () => { shot.value = 0; variant.value = 0; load() })
 
-const variants = computed(() => frame.value?.variants?.length ? frame.value.variants : frame.value ? [{ name: frame.value.colorName, hex: colorHex(frame.value.color) }] : [])
+const variants = computed<Variant[]>(() => frame.value?.variants?.length ? frame.value.variants : frame.value ? [{ name: frame.value.colorName, hex: colorHex(frame.value.color) }] : [])
+const selectedVariant = computed(() => variants.value[variant.value])
 // Galeri: hanya slot yang sudah punya foto, urutan tetap (depan, samping, dipakai, detail).
 const gallery = computed(() => (frame.value ? frameImages(frame.value) : []))
 const current = computed(() => gallery.value[Math.min(shot.value, gallery.value.length - 1)])
+const currentSrc = computed(() => shot.value === 0 && selectedVariant.value?.imageUrl ? selectedVariant.value.imageUrl : current.value?.url)
+function chooseVariant(index: number) { variant.value = index; shot.value = 0 }
 
 // Kemiripan dihitung dengan skor yang sama dengan mesin rekomendasi, memakai profil frame ini sebagai acuan.
 const similar = computed(() => {
@@ -74,8 +77,8 @@ const specs = computed(() => frame.value ? [
       <!-- Galeri -->
       <div>
         <div class="panel relative p-4 sm:p-6">
-          <div class="flex flex-wrap gap-2"><span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-brown"><span class="h-1.5 w-1.5 rounded-full bg-brown" />Produk aktif & ready</span><span class="rounded bg-sand px-2 py-1 font-mono text-[10px] font-semibold">SKU: {{ frame.sku }}</span></div>
-          <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg"><SmartImage :src="current?.url" :alt="`${frame.name} — ${current?.label ?? 'foto produk'}`" :shape="frame.shape" :color="colorHex(frame.color)" /></div>
+          <div class="flex flex-wrap gap-2"><span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-brown"><span class="h-1.5 w-1.5 rounded-full bg-brown" />Produk aktif</span><span class="rounded bg-sand px-2 py-1 font-mono text-[10px] font-semibold">SKU: {{ frame.sku }}</span></div>
+          <div class="mt-4 aspect-[4/3] overflow-hidden rounded-lg"><SmartImage :src="currentSrc" :alt="`${frame.name} — ${selectedVariant?.name ?? current?.label ?? 'foto produk'}`" :shape="frame.shape" :color="selectedVariant?.hex ?? colorHex(frame.color)" /></div>
         </div>
         <div v-if="gallery.length > 1" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <button v-for="(g, i) in gallery" :key="g.slot" class="overflow-hidden rounded-lg bg-white p-1 text-left shadow-card transition" :class="shot === i ? 'ring-2 ring-ink' : 'opacity-80 hover:opacity-100'" :aria-label="g.label" :aria-pressed="shot === i" @click="shot = i">
@@ -104,10 +107,11 @@ const specs = computed(() => frame.value ? [
             <p class="mt-1 text-muted">Paling cocok untuk wajah <b class="text-ink">{{ joinLabels(FACE_SHAPES, frame.faceShapes) }}</b>. Menyeimbangkan sudut dan lengkung siluet optik yang luwes.</p></div>
         </div>
 
-        <div class="mt-6 flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider">Pilihan varian warna:</p><p class="caps !text-brown">{{ variants[variant]?.name }}</p></div>
+        <div class="mt-6 flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider">Pilihan varian warna:</p><p class="caps !text-brown">{{ selectedVariant?.name }}</p></div>
         <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Varian warna">
-          <button v-for="(v, i) in variants" :key="v.name" role="radio" :aria-checked="variant === i" class="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm" :class="variant === i ? 'bg-white ring-2 ring-ink' : 'bg-sand hover:bg-stone/70'" @click="variant = i"><span class="h-4 w-4 rounded-full border border-black/10" :style="{ background: v.hex }" />{{ v.name }}</button>
+          <button v-for="(v, i) in variants" :key="v.name" role="radio" :aria-checked="variant === i" class="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm" :class="variant === i ? 'bg-white ring-2 ring-ink' : 'bg-sand hover:bg-stone/70'" @click="chooseVariant(i)"><span class="h-4 w-4 rounded-full border border-black/10" :style="{ background: v.hex }" />{{ v.name }}</button>
         </div>
+        <p class="mt-2 text-xs text-muted">Bobot dan ukuran berlaku sama untuk semua varian. Foto khusus hanya tampil jika diatur pada varian tersebut.</p>
 
         <div class="panel mt-6 p-5">
           <div class="flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider">Spesifikasi ukuran presisi (mm)</p><span class="font-mono text-[10px] text-muted">Standar ISO 8624</span></div>

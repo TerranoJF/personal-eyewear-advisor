@@ -13,7 +13,7 @@ export const STYLES: { value: Style; label: string }[] = [
   { value: 'klasik', label: 'Klasik' },
   { value: 'modern', label: 'Modern' },
   { value: 'vintage', label: 'Vintage' },
-  { value: 'bold', label: 'Tegas / Bold' },
+  { value: 'bold', label: 'Bold' },
   { value: 'elegan', label: 'Elegan' },
 ]
 /** Bentuk ilustrasi tiap gaya pada kartu Advisor */
@@ -34,7 +34,7 @@ export const COLORS: { value: ColorKey; label: string; advisorLabel: string; hex
   { value: 'tortoise', label: 'Tortoise', advisorLabel: 'Tortoise', hex: '#8A4F24' },
   { value: 'emas', label: 'Emas', advisorLabel: 'Emas Champagne', hex: '#D4B13E' },
   { value: 'perak', label: 'Perak', advisorLabel: 'Perak', hex: '#C4C4C4' },
-  { value: 'transparan', label: 'Transparan', advisorLabel: 'Bening / Transparan', hex: '#E4E2DC' },
+  { value: 'transparan', label: 'Transparan', advisorLabel: 'Transparan', hex: '#E4E2DC' },
   { value: 'cokelat', label: 'Cokelat', advisorLabel: 'Cokelat Espresso', hex: '#4A3426' },
 ]
 
