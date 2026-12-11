@@ -7,6 +7,9 @@ app = 'backend-personal-eyewear-advisory'
 primary_region = 'sin'
 
 [build]
+[env]
+  TORCH_HOME = "/data/torch"
+
 [http_service]
   internal_port = 8000
   force_https = true
@@ -16,7 +19,7 @@ primary_region = 'sin'
   processes = ['app']
 
 [[vm]]
-  memory = '512mb'
+  memory = '1024mb'
   cpus = 1
 
 [mounts]

@@ -2,6 +2,8 @@
 
 Aplikasi web yang membantu pengguna menemukan frame kacamata yang cocok berdasarkan **foto wajah**, **bentuk wajah**, kebutuhan penggunaan, gaya, warna, dan anggaran. Repo ini berisi frontend, backend, dan dokumen rancangan dalam satu monorepo.
 
+Panduan khusus backend: [`backend/README.md`](backend/README.md).
+
 Acuan: [`docs/SRS.pdf`](docs/SRS.pdf) dan [`docs/SDD.pdf`](docs/SDD.pdf).
 
 **Fitur utama**
@@ -38,7 +40,7 @@ Acuan: [`docs/SRS.pdf`](docs/SRS.pdf) dan [`docs/SDD.pdf`](docs/SDD.pdf).
 | Frontend (semua halaman, responsif) | Selesai. Dua mode: **API** (default) atau **statis** (tanpa backend) |
 | Backend: katalog, kategori, login admin (JWT), CRUD, status/validasi | Selesai, terhubung ke frontend, dites |
 | Foto produk (4 slot per produk, upload + validasi + thumbnail) | Selesai, dites |
-| Analisis bentuk wajah 5 kelas (MediaPipe + model hybrid) | Terintegrasi. **Opsional**: butuh file model hasil training di `backend/face_model/` (tidak ikut repo) |
+| Analisis bentuk wajah 5 kelas (MediaPipe + model hybrid) | Model dan kode inferensi tersedia di `backend/face_model/`. Docker backend memasang dependensinya; percobaan Fly 512 MB OOM saat model dimuat. Konfigurasi lokal dinaikkan ke 1 GB untuk percobaan berikutnya. |
 | Skor rekomendasi | Dihitung di **frontend** (`services/recommend.ts`). Recommendation Engine di backend belum (`POST /api/recommendations` mengembalikan 501) |
 
 ---
@@ -74,7 +76,7 @@ personal-eyewear-advisor/
     │   ├── placeholders.py       gambar placeholder untuk data seed
     │   ├── face_analysis.py      pembungkus model wajah (+ python -m app.face_analysis)
     │   ├── seed.py seed_frames.json seed_images.py migrate_lonjong.py
-    ├── face_model/               TARUH model hasil training di sini (lihat bagian Model analisis wajah)
+    ├── face_model/               model dan kode inferensi (lihat bagian Model analisis wajah)
     ├── tests/                    pytest (conftest.py, test_api.py, test_face.py)
     ├── requirements.txt          inti
     ├── requirements-face.txt     opsional: analisis wajah (mediapipe, torch, scikit-learn)
@@ -89,7 +91,7 @@ personal-eyewear-advisor/
 | Kebutuhan | Versi | Catatan |
 |---|---|---|
 | Node.js | LTS (20+) | untuk frontend dan tes unit. Cek: `node -v` |
-| Python | **3.11** (3.10–3.12) | Hindari 3.13+: mediapipe 0.10.14 belum mendukung. Cek: `python --version` |
+| Python | **3.11** (3.10–3.12) | Hindari 3.13+: mediapipe 0.10.15 belum mendukung. Cek: `python --version` |
 | Git | terbaru | opsional |
 | Internet | sekali | mengunduh bobot EfficientNet (~20 MB) saat pertama memuat model wajah |
 
@@ -143,7 +145,7 @@ Lakukan Mode B, lalu di venv backend:
 ```powershell
 pip install -r requirements.txt -r requirements-face.txt   # besar (torch), tunggu sampai selesai
 ```
-Taruh model hasil training di `backend/face_model/` (lihat [Model analisis wajah](#model-analisis-wajah)), lalu cek:
+File model saat ini sudah tersedia di `backend/face_model/`. Jika menggantinya dengan hasil training lain, pertahankan struktur dan pra-pemrosesan yang sama. Lalu cek:
 ```powershell
 python -m app.face_analysis --diagnose      # isi folder & hash file
 python -m app.face_analysis                 # memuat model (pertama kali mengunduh bobot)
@@ -186,7 +188,7 @@ Jangan menaruh secret di `frontend/.env` (semua variabel `VITE_` terlihat di bro
 
 ## Model analisis wajah
 
-Model **tidak** disertakan di repo. Taruh hasil training di `backend/face_model/` **tanpa mengubah isinya** (pra-pemrosesan harus identik dengan saat training):
+File model dan kode inferensi saat ini tersedia di `backend/face_model/`. Jangan mengubah isi paket tanpa memastikan pra-pemrosesannya tetap identik dengan saat training:
 
 ```
 backend/face_model/

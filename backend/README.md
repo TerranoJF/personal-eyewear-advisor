@@ -1,0 +1,218 @@
+# Backend — Personal Eyewear Advisor
+
+Dokumentasi ini khusus untuk layanan backend. Backend menggunakan FastAPI, SQLAlchemy, dan SQLite; frontend Vue berada di folder `frontend/`.
+
+## Status fitur
+
+| Fitur | Status |
+|---|---|
+| Health check, kategori, katalog dan detail produk | Tersedia |
+| Login admin dengan JWT | Tersedia |
+| CRUD produk, perubahan status, dan unggah/hapus foto produk | Tersedia |
+| Sesi advisor dan penyimpanan preferensi | Tersedia |
+| Analisis bentuk wajah otomatis | Aktif di Fly dengan MediaPipe dan EfficientNet pada CPU. VM dikonfigurasi 1 GB; bobot EfficientNet tersimpan pada volume Fly. |
+| Recommendation Engine di backend | Belum tersedia; `POST /api/recommendations` mengembalikan HTTP 501. Perhitungan rekomendasi saat ini berada di frontend. |
+| Analytics | Dihapus. Tidak ada endpoint atau pencatatan event analytics. Tabel legacy `analytics_events` dihapus saat startup jika masih ada. |
+
+## Struktur
+
+```text
+backend/
+├── app/
+│   ├── routers/
+│   │   ├── admin.py          # Login dan pengelolaan produk
+│   │   ├── face.py           # Status dan analisis wajah
+│   │   └── public.py         # Health, kategori, katalog, sesi advisor
+│   ├── main.py               # Aplikasi FastAPI, CORS, startup
+│   ├── models.py             # Model SQLAlchemy
+│   ├── schemas.py            # Validasi request/response
+│   ├── images.py             # Validasi dan penyimpanan foto
+│   ├── face_analysis.py      # Pembungkus model wajah opsional
+│   └── seed_frames.json      # Data produk awal
+├── face_model/               # Model wajah dan kode inferensi yang dilacak di repo
+├── tests/
+├── requirements.txt          # Dependensi backend inti
+├── requirements-face.txt     # Dependensi analisis wajah opsional
+├── requirements-dev.txt      # Dependensi pengujian
+├── Dockerfile
+└── fly.toml
+```
+
+## Prasyarat
+
+- Python 3.11 direkomendasikan dan digunakan oleh Dockerfile.
+- PowerShell di Windows atau terminal macOS/Linux.
+- Untuk analisis wajah: Python 3.10–3.12, dependensi tambahan, dan file model hasil training.
+
+## Menjalankan lokal
+
+Di PowerShell:
+
+```powershell
+cd backend
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit `.env` sebelum menjalankan backend. Ganti `JWT_SECRET` dengan nilai acak yang kuat dan `ADMIN_PASSWORD` dengan password pribadi. Jangan commit `.env` atau membagikan secret.
+
+Jalankan server dari folder `backend`:
+
+```powershell
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Alamat lokal:
+
+- Health check: <http://localhost:8000/api/health>
+- Dokumentasi interaktif API: <http://localhost:8000/docs>
+
+Saat startup, backend membuat tabel yang belum ada, membuat akun admin awal jika belum tersedia, dan memasukkan data produk seed jika katalog kosong. Foto placeholder produk seed juga dibuat bila `SEED_PLACEHOLDERS=true`.
+
+## Konfigurasi environment
+
+Salin `.env.example` ke `.env` untuk pengembangan lokal. Untuk deployment, gunakan secrets/environment variables di penyedia hosting, bukan file `.env` di image.
+
+| Variabel | Fungsi |
+|---|---|
+| `DATABASE_URL` | URL SQLAlchemy. Lokal: `sqlite:///./app.db`. Fly: `sqlite:////data/app.db`. |
+| `JWT_SECRET` | Kunci penandatangan JWT. Wajib diganti dengan nilai acak kuat. |
+| `JWT_EXPIRE_MINUTES` | Lama berlaku token admin dalam menit. |
+| `ADMIN_EMAIL` | Email akun admin awal. |
+| `ADMIN_PASSWORD` | Password akun admin awal. Wajib diganti. Akun dibuat hanya jika email tersebut belum ada di database. |
+| `CORS_ORIGINS` | Daftar origin frontend yang diizinkan, dipisahkan koma tanpa slash akhir. Contoh: `http://localhost:5173`. |
+| `UPLOAD_DIR` | Folder foto produk. Lokal: `uploads`; Fly: `/data/uploads`. |
+| `IMAGE_MIN_WIDTH`, `IMAGE_MIN_HEIGHT` | Resolusi minimum foto produk; default `1200` × `900`. |
+| `SEED_PLACEHOLDERS` | Membuat placeholder untuk produk seed yang belum memiliki foto. |
+| `FACE_MODEL_DIR` | Folder `src/` dan `models/` untuk model wajah opsional. |
+| `FACE_MIN_CONFIDENCE` | Ambang untuk menandai hasil analisis berkeyakinan rendah. |
+| `FACE_PRELOAD` | Jika `true`, mencoba memuat model wajah saat startup. `false` menghindari preload, tetapi permintaan ke `/api/face/status` atau `/api/face/analyze` tetap memuat model secara lazy bila belum ada di memori. |
+
+`JWT_SECRET` memiliki fallback pengembangan di kode dan `.env.example` menggunakan nilai contoh. Jangan gunakan fallback/contoh tersebut untuk deployment publik. Mengubah `ADMIN_PASSWORD` setelah akun dibuat tidak mengganti password di database; diperlukan perubahan kredensial admin yang tersimpan.
+
+## Ringkasan API
+
+Endpoint publik:
+
+| Metode | Endpoint | Keterangan |
+|---|---|---|
+| `GET` | `/api/health` | Pemeriksaan layanan |
+| `GET` | `/api/categories` | Pilihan kategori dan anggaran |
+| `GET` | `/api/frames` | Produk aktif; filter opsional: `brand`, `style`, `face_shape`, `color`, `min_price`, `max_price` |
+| `GET` | `/api/frames/{id}` | Detail produk aktif |
+| `POST` | `/api/sessions` | Membuat sesi advisor anonim |
+| `PUT` | `/api/sessions/{id}/preferences` | Menyimpan preferensi sesi |
+| `GET` | `/api/face/status` | Status analisis wajah; periksa `available` pada JSON, bukan hanya HTTP 200 |
+| `POST` | `/api/face/analyze` | Menganalisis satu foto; multipart field `file`, `session_id` opsional |
+| `POST` | `/api/recommendations` | Belum diimplementasikan; mengembalikan HTTP 501 |
+
+Endpoint admin memerlukan header `Authorization: Bearer <token>`, kecuali login:
+
+| Metode | Endpoint | Keterangan |
+|---|---|---|
+| `POST` | `/api/admin/login` | Login admin, menerima email dan password |
+| `GET` | `/api/admin/frames` | Daftar semua produk; filter status opsional |
+| `POST` | `/api/admin/frames` | Membuat produk |
+| `PUT` | `/api/admin/frames/{id}` | Mengganti data produk |
+| `PATCH` | `/api/admin/frames/{id}/status` | Mengubah status produk |
+| `DELETE` | `/api/admin/frames/{id}` | Menghapus produk dan fotonya |
+| `POST` | `/api/admin/frames/{id}/images/{slot}` | Unggah/ganti foto pada slot |
+| `DELETE` | `/api/admin/frames/{id}/images/{slot}` | Hapus foto pada slot |
+
+Slot foto yang tersedia: `front`, `side`, `worn`, `detail`. Produk hanya dapat berstatus `active` jika memiliki foto `front`. Lihat skema lengkap dan contoh request di `/docs`.
+
+## Database dan file
+
+- Database SQLite lokal: `backend/app.db`.
+- Foto produk: `UPLOAD_DIR/products/<product_id>/`; database menyimpan path dan metadata foto.
+- Foto produk yang diunggah dibatasi maksimal 5 MB, harus berupa JPEG/PNG/WebP, dan mengikuti resolusi minimum yang dikonfigurasi.
+- Foto wajah hanya diproses di memori dan tidak disimpan oleh endpoint analisis.
+- Di Fly, volume pada `/data` menyimpan database dan foto agar bertahan saat mesin restart atau deploy ulang. Gunakan satu mesin untuk database SQLite ini; jangan menambah mesin backend tanpa strategi sinkronisasi database dan file.
+- Backend menjalankan `create_all` saat startup, bukan sistem migrasi skema umum. Tabel legacy `analytics_events` dihapus saat startup. Penghapusan ini permanen untuk tabel tersebut.
+
+Script data:
+
+```powershell
+python -m app.seed_images       # mengisi foto placeholder yang belum ada
+python -m app.migrate_lonjong   # menambah face shape lonjong pada data lama
+```
+
+Jalankan dari folder `backend` dengan virtual environment aktif.
+
+## Analisis wajah otomatis
+
+Fitur ini **tidak aktif hanya dengan menginstal dependensi inti**. Diperlukan:
+
+1. Dependensi dari `requirements-face.txt`.
+2. File hasil training yang tersedia di `face_model/src/` dan `face_model/models/`.
+3. Versi `scikit-learn` yang cocok dengan versi saat file `.joblib` dibuat.
+
+Instal dependensi opsional di virtual environment:
+
+```powershell
+python -m pip install -r requirements.txt -r requirements-face.txt
+```
+
+Tanpa dependensi atau file model, `/api/face/status` melaporkan analisis tidak tersedia dan frontend dapat memakai pemilihan bentuk wajah manual. `Dockerfile` memasang dependensi Python dan library sistem yang dibutuhkan OpenCV. Model berjalan pada CPU Fly; percobaan 512 MB sebelumnya mengalami OOM, sehingga VM Fly sekarang dikonfigurasi dengan RAM 1 GB. Pemakaian Fly dapat menambah biaya.
+
+Dengan `FACE_PRELOAD=false`, server tidak memuat model saat startup. Permintaan pertama ke `/api/face/status` atau `/api/face/analyze` memuat model; bobot EfficientNet diunduh pertama kali ke `/data/torch`. `fly.toml` mengarahkan `TORCH_HOME` ke lokasi persisten tersebut. Model tetap berada di RAM selama proses berjalan, tetapi Fly dapat menghentikan mesin saat idle. Setelah mesin aktif kembali, model perlu dimuat ulang dari cache; karena itu permintaan pertama bisa lebih lambat.
+
+## Deploy ke Fly.io
+
+Konfigurasi Fly berada di `backend/fly.toml`. Dockerfile memasang dependensi analisis wajah dan library runtime OpenCV, lalu menjalankan Uvicorn pada `0.0.0.0:8000`. Jalankan perintah Fly dari folder `backend`. Image model berukuran besar (sekitar 3 GB); ukuran image di disk bukan batas RAM mesin.
+
+Secrets aplikasi harus disetel di Fly. Contoh berikut memakai domain deploy saat ini; ganti kredensial dengan nilai kuat dan jangan menyimpannya di Git:
+
+```powershell
+fly secrets set `
+  DATABASE_URL="sqlite:////data/app.db" `
+  UPLOAD_DIR="/data/uploads" `
+  FACE_PRELOAD="false" `
+  ADMIN_EMAIL="admin@eyeframe.id" `
+  JWT_SECRET="GANTI_DENGAN_SECRET_ACAK_PANJANG" `
+  ADMIN_PASSWORD="GANTI_DENGAN_PASSWORD_KUAT" `
+  CORS_ORIGINS="https://personal-eyewear-advisor.netlify.app"
+```
+
+Volume `data` dipasang di `/data` oleh `fly.toml`. Untuk deploy satu mesin:
+
+```powershell
+fly deploy --ha=false
+```
+
+VM saat ini menggunakan 1 GB RAM. Untuk mengubahnya tanpa membangun ulang image:
+
+```powershell
+fly scale memory 1024 --app backend-personal-eyewear-advisory
+```
+
+Periksa status API dan model:
+
+```powershell
+Invoke-RestMethod https://backend-personal-eyewear-advisory.fly.dev/api/health
+Invoke-RestMethod https://backend-personal-eyewear-advisory.fly.dev/api/face/status
+```
+
+Health check yang mengembalikan `{"status":"ok"}` memastikan API merespons. Endpoint status wajah mengembalikan HTTP 200 meskipun model tidak tersedia; hasilnya harus diperiksa pada `available` dan `reason`. Pemanggilan status dapat memuat model dan melakukan unduhan bobot pertama kali.
+
+Jika frontend menggunakan domain berbeda, perbarui `CORS_ORIGINS` dengan origin Netlify yang tepat. `VITE_API_BASE_URL` adalah konfigurasi frontend dan harus diarahkan ke URL backend Fly.
+
+## Pengujian
+
+Tes backend dijalankan dari folder `backend`:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+pytest
+```
+
+## Batasan dan catatan operasional
+
+- Recommendation Engine belum tersedia di backend; endpoint-nya sengaja mengembalikan 501.
+- Jika log menunjukkan `Out of memory: Killed process`, ukuran RAM mesin tidak cukup. Percobaan 512 MB pernah OOM; konfigurasi saat ini 1 GB. Pertimbangkan 2 GB jika OOM berulang dan cek biaya sebelum mengubah ukuran.
+- Jika log menunjukkan `libGL.so.1` hilang, deploy image yang dibangun dari Dockerfile terbaru; image tersebut memasang `libgl1` dan library OpenCV runtime.
+- Pembatas percobaan login berada di memori proses, sehingga akan reset saat proses restart.
+- Untuk error deploy Fly, lihat log dengan `fly logs -a backend-personal-eyewear-advisory`.
+- Jangan memasukkan secret ke `frontend/.env`: variabel `VITE_` dimasukkan ke bundle browser dan bersifat publik.
