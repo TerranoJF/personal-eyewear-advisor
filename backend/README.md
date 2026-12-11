@@ -10,7 +10,7 @@ Dokumentasi ini khusus untuk layanan backend. Backend menggunakan FastAPI, SQLAl
 | Login admin dengan JWT | Tersedia |
 | CRUD produk, perubahan status, dan unggah/hapus foto produk | Tersedia |
 | Sesi advisor dan penyimpanan preferensi | Tersedia |
-| Analisis bentuk wajah otomatis | Aktif di Fly dengan MediaPipe dan EfficientNet pada CPU. VM dikonfigurasi 1 GB; bobot EfficientNet tersimpan pada volume Fly. |
+| Analisis bentuk wajah otomatis | Kode dan paket model tersedia. Membutuhkan dependensi opsional `requirements-face.txt`; konfigurasi Fly memakai VM 1 GB dan volume persisten untuk data serta cache bobot. Status layanan yang sedang berjalan bergantung pada deployment dan environment. |
 | Recommendation Engine di backend | Belum tersedia; `POST /api/recommendations` mengembalikan HTTP 501. Perhitungan rekomendasi saat ini berada di frontend. |
 | Analytics | Dihapus. Tidak ada endpoint atau pencatatan event analytics. Tabel legacy `analytics_events` dihapus saat startup jika masih ada. |
 
@@ -155,13 +155,13 @@ Instal dependensi opsional di virtual environment:
 python -m pip install -r requirements.txt -r requirements-face.txt
 ```
 
-Tanpa dependensi atau file model, `/api/face/status` melaporkan analisis tidak tersedia dan frontend dapat memakai pemilihan bentuk wajah manual. `Dockerfile` memasang dependensi Python dan library sistem yang dibutuhkan OpenCV. Model berjalan pada CPU Fly; percobaan 512 MB sebelumnya mengalami OOM, sehingga VM Fly sekarang dikonfigurasi dengan RAM 1 GB. Pemakaian Fly dapat menambah biaya.
+Tanpa dependensi atau file model, `/api/face/status` melaporkan analisis tidak tersedia dan frontend dapat memakai pemilihan bentuk wajah manual. `Dockerfile` memasang dependensi Python dan library sistem yang dibutuhkan OpenCV. Konfigurasi Fly saat ini meminta VM 1 GB untuk menjalankan model pada CPU; konfigurasi lebih besar dapat menambah biaya. Ketersediaan aktual bergantung pada status deployment.
 
 Dengan `FACE_PRELOAD=false`, server tidak memuat model saat startup. Permintaan pertama ke `/api/face/status` atau `/api/face/analyze` memuat model; bobot EfficientNet diunduh pertama kali ke `/data/torch`. `fly.toml` mengarahkan `TORCH_HOME` ke lokasi persisten tersebut. Model tetap berada di RAM selama proses berjalan, tetapi Fly dapat menghentikan mesin saat idle. Setelah mesin aktif kembali, model perlu dimuat ulang dari cache; karena itu permintaan pertama bisa lebih lambat.
 
 ## Deploy ke Fly.io
 
-Konfigurasi Fly berada di `backend/fly.toml`. Dockerfile memasang dependensi analisis wajah dan library runtime OpenCV, lalu menjalankan Uvicorn pada `0.0.0.0:8000`. Jalankan perintah Fly dari folder `backend`. Image model berukuran besar (sekitar 3 GB); ukuran image di disk bukan batas RAM mesin.
+Konfigurasi Fly berada di `backend/fly.toml`. Dockerfile memasang dependensi analisis wajah dan library runtime OpenCV, lalu menjalankan Uvicorn pada `0.0.0.0:8000`. Jalankan perintah Fly dari folder `backend`. Image berisi dependensi model yang besar; ukuran image di disk berbeda dari kebutuhan RAM saat model dimuat.
 
 Secrets aplikasi harus disetel di Fly. Contoh berikut memakai domain deploy saat ini; ganti kredensial dengan nilai kuat dan jangan menyimpannya di Git:
 
@@ -182,7 +182,7 @@ Volume `data` dipasang di `/data` oleh `fly.toml`. Untuk deploy satu mesin:
 fly deploy --ha=false
 ```
 
-VM saat ini menggunakan 1 GB RAM. Untuk mengubahnya tanpa membangun ulang image:
+Konfigurasi VM pada `fly.toml` menggunakan 1 GB RAM. Untuk mengubahnya tanpa membangun ulang image:
 
 ```powershell
 fly scale memory 1024 --app backend-personal-eyewear-advisory

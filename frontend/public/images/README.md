@@ -1,15 +1,28 @@
-# Aset gambar (taruh file hasil export Figma di sini)
+# Aset gambar frontend
 
-Jika file belum ada, aplikasi otomatis menampilkan ilustrasi kacamata sementara.
-Format .jpg (ganti ekstensi di `src/data/format.ts` jika ingin .png/.webp).
+Semua file di folder ini disajikan dari URL `/images/...`. Aset berikut sudah digunakan oleh antarmuka:
 
-| File | Dipakai di |
+| File | Penggunaan |
 |---|---|
-| `hero-portrait.jpg` | Hero beranda (foto model) |
-| `models/oval 62.jpeg`, `models/kotak 73.jpeg`, `models/lonjong 93.jpeg` | Contoh model wajah di halaman Advisor |
-| `frames/<sku>.jpg` | Foto utama tampak depan, mis. `mtd-3086-ti.jpg` |
-| `frames/<sku>-2.jpg` | Tampak samping bridge (galeri detail) |
-| `frames/<sku>-3.jpg` | Saat dipakai (galeri detail) |
+| `hero-portrait.jpg` | Foto hero di halaman beranda |
+| `frames/Minimalis.jpeg` | Gambar kategori gaya Minimalis |
+| `frames/Klasik.jpeg` | Gambar kategori gaya Klasik |
+| `frames/Modern.jpeg` | Gambar kategori gaya Modern |
+| `frames/Vintage.jpeg` | Gambar kategori gaya Vintage |
+| `frames/Bold.jpeg` | Gambar kategori gaya Bold |
+| `frames/Elegan.jpeg` | Gambar kategori gaya Elegan |
+| `models/oval 62.jpeg` | Contoh wajah Oval |
+| `models/kotak 73.jpeg` | Contoh wajah Kotak |
+| `models/lonjong 93.jpeg` | Contoh wajah Lonjong |
 
-SKU (huruf kecil) yang dipakai: mtd-3086-ti, msc-lem-kl, olp-grg-ao, ldb-spr-rl, kno-akr-se,
-nwc-sls-cc, kls-nsa-bs, prd-hrt-cp, krs-lnr-as, sra-rim-op, myk-gun-ss, kmn-113-ant, ylw-clf-hv, akn-hbl-hx.
+Nama file contoh wajah mengandung spasi; URL-nya di-encode oleh browser/aplikasi.
+
+## Foto produk pada mode statis
+
+Untuk menambahkan foto produk lokal, gunakan SKU produk dalam huruf kecil:
+
+- `frames/<sku>.jpg` — foto utama.
+- `frames/<sku>-2.jpg` — foto samping.
+- `frames/<sku>-3.jpg` — foto saat dipakai.
+
+Saat ini aset `frames/` yang ada adalah gambar kategori gaya, bukan foto produk per SKU. Jika foto SKU tidak ditemukan, komponen gambar akan menampilkan ilustrasi cadangan. Pada mode API, foto produk diunggah dan disajikan oleh backend.
