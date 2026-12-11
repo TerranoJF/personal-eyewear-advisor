@@ -9,7 +9,7 @@ import { USE_API } from '@/services/api'
   <footer class="border-t border-line">
     <div class="border-b border-line bg-canvas">
       <div class="container-page flex flex-col gap-2 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-        <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-muted/60" />Eyeframe · Balikpapan</p>
+        <p class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-muted/60" />Eyewear · Balikpapan</p>
         <RouterLink to="/admin/login" class="inline-flex items-center gap-2 hover:text-ink">Login Admin <AppIcon name="arrow-right" :size="13" /></RouterLink>
       </div>
     </div>
@@ -33,7 +33,7 @@ import { USE_API } from '@/services/api'
         </div>
       </div>
       <div class="container-page flex flex-col gap-2 border-t border-stone py-5 text-[11px] uppercase tracking-[0.1em] text-muted sm:flex-row sm:justify-between">
-        <p>© 2026 eyeframe Indonesia.</p>
+        <p>© 2026 eyewear Indonesia.</p>
       </div>
     </div>
   </footer>

@@ -96,7 +96,7 @@ const specs = computed(() => frame.value ? [
         <p class="mt-4 leading-relaxed text-muted">{{ frame.description }}</p>
 
         <div class="panel mt-6 p-5">
-          <div class="flex items-center justify-between"><p class="caps">Harga retail eyeframe</p><span v-if="frame.stock > 0" class="rounded bg-sage px-2 py-1 font-mono text-[10px] font-semibold text-sageink">Tersedia {{ frame.stock }} Unit</span></div>
+          <div class="flex items-center justify-between"><p class="caps">Harga retail eyewear</p><span v-if="frame.stock > 0" class="rounded bg-sage px-2 py-1 font-mono text-[10px] font-semibold text-sageink">Tersedia {{ frame.stock }} Unit</span></div>
           <p class="mt-1 font-display text-4xl">{{ rupiah(frame.price) }}</p>
           <p class="mt-3 flex items-center gap-2 text-xs text-muted"><AppIcon name="check-circle" :size="15" />Termasuk <b class="text-ink">{{ frame.lensType }}</b> & box kulit magnetik.</p>
         </div>

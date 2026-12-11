@@ -117,7 +117,7 @@ const chipFor = (f: Frame) => f.status === 'revision' ? { t: 'Perlu Revisi', c: 
             <button class="rounded px-3 py-2 font-semibold uppercase tracking-wider disabled:text-muted/50" :disabled="page === pages" @click="page++">Selanjutnya</button>
           </div>
         </div>
-        <p class="mt-4 flex gap-3 rounded-xl bg-sand p-5 text-sm"><AppIcon name="shield" :size="22" class="shrink-0" /><span><b>Panduan Standar Kurasi eyeframe ID</b><br /><span class="text-muted">Pastikan kontras proporsi frame selaras dengan panduan bentuk wajah. Resolusi foto minimal 1600×1200px dengan sudut pandang isometrik dan tampak depan 0° elevasi.</span></span></p>
+        <p class="mt-4 flex gap-3 rounded-xl bg-sand p-5 text-sm"><AppIcon name="shield" :size="22" class="shrink-0" /><span><b>Panduan Standar Kurasi eyewear ID</b><br /><span class="text-muted">Pastikan kontras proporsi frame selaras dengan panduan bentuk wajah. Resolusi foto minimal 1600×1200px dengan sudut pandang isometrik dan tampak depan 0° elevasi.</span></span></p>
       </div>
 
       <aside v-if="selected" class="panel h-fit p-5 sm:p-6 xl:sticky xl:top-6">

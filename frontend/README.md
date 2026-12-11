@@ -1,4 +1,4 @@
-# Frontend — Eyeframe Advisory
+# Frontend — Eyewear Advisory
 
 Frontend aplikasi Personal Eyewear Advisor dibuat dengan Vue 3, TypeScript, Vue Router, Tailwind CSS, dan Vite. Aplikasi dapat dijalankan dengan backend FastAPI atau dalam mode statis menggunakan data contoh.
 
