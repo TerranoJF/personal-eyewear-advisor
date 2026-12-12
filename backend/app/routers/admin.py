@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from .. import images as imgs
 from ..models import AdminUser, Product, ProductImage
-from ..schemas import LoginIn, ProductIn, ProductOut, StatusIn, TokenOut
+from ..schemas import LoginIn, ProductIn, ProductOut, ProductStatus, StatusIn, TokenOut
 from ..security import create_token, current_admin, verify_password
 
 router = APIRouter(prefix="/api/admin")
@@ -48,7 +48,7 @@ def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/frames", response_model=list[ProductOut])
-def list_all(status: str | None = None, db: Session = Depends(get_db), _: AdminUser = Depends(current_admin)):
+def list_all(status: ProductStatus | None = None, db: Session = Depends(get_db), _: AdminUser = Depends(current_admin)):
     q = db.query(Product)
     if status:
         q = q.filter(Product.status == status)

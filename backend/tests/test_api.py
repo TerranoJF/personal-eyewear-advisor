@@ -1,5 +1,6 @@
 """Tes API. Jalankan dari folder backend:  pip install -r requirements-dev.txt  lalu  pytest"""
 import io
+from types import SimpleNamespace
 
 # Environment tes (database + folder upload sementara) diatur di tests/conftest.py
 
@@ -53,6 +54,14 @@ def test_filter_bentuk_wajah(client):
     assert items and all("hati" in p["face_shapes"] for p in items)
 
 
+def test_filter_katalog_menolak_parameter_tidak_valid(client):
+    assert client.get("/api/frames?face_shape=tidak-ada").status_code == 422
+    assert client.get("/api/frames?style=tidak-ada").status_code == 422
+    assert client.get("/api/frames?color=tidak-ada").status_code == 422
+    assert client.get("/api/frames?min_price=-1").status_code == 422
+    assert client.get("/api/frames?min_price=600000&max_price=300000").status_code == 422
+
+
 def test_produk_nonaktif_tidak_bisa_dibuka_publik(client):
     assert client.get("/api/frames/11").status_code == 404  # nonaktif
     assert client.get("/api/frames/12").status_code == 404  # menunggu validasi
@@ -68,9 +77,29 @@ def test_login_salah(client):
     assert r.status_code == 401
 
 
+def test_login_membatasi_percobaan_dan_membuka_setelah_window(client, monkeypatch):
+    from app.routers import admin
+
+    now = [1_000.0]
+    monkeypatch.setattr(admin, "time", SimpleNamespace(time=lambda: now[0]))
+    admin._fails.clear()
+    try:
+        for _ in range(admin.MAX_FAILS):
+            response = client.post("/api/admin/login", json={"email": "admin@eyeframe.id", "password": "salah"})
+            assert response.status_code == 401
+
+        assert client.post("/api/admin/login", json={"email": "admin@eyeframe.id", "password": "salah"}).status_code == 429
+
+        now[0] += admin.WINDOW + 1
+        assert client.post("/api/admin/login", json={"email": "admin@eyeframe.id", "password": "salah"}).status_code == 401
+    finally:
+        admin._fails.clear()
+
+
 def test_admin_melihat_semua_status(client, auth):
     assert len(client.get("/api/admin/frames", headers=auth).json()) == 14
     assert len(client.get("/api/admin/frames?status=pending", headers=auth).json()) == 3
+    assert client.get("/api/admin/frames?status=tidak-ada", headers=auth).status_code == 422
 
 
 def _png(w=1600, h=1200) -> tuple[str, bytes, str]:
@@ -104,9 +133,60 @@ def test_crud_dan_status(client, auth):
     assert client.delete(f"/api/admin/frames/{pid}", headers=auth).status_code == 404
 
 
+def test_validasi_produk_menolak_harga_domain_dan_url_invalid(client, auth):
+    base = _draft(client)
+    invalid_changes = [
+        {"sku": "   "},
+        {"price": 0},
+        {"old_price": -1},
+        {"stock": -1},
+        {"lens_mm": -1},
+        {"weight_g": -0.1},
+        {"style": "tidak-ada"},
+        {"usage": ["tidak-ada"]},
+        {"face_shapes": ["tidak-ada"]},
+        {"purchase_url": "javascript:alert(1)"},
+        {"purchase_url": "https://shop.example:invalid"},
+        {"variants": [{"name": "  ", "hex": "#123456"}]},
+        {"variants": [{"name": "Hitam", "hex": "red"}]},
+        {"variants": [{"name": "Hitam", "hex": "#111111", "color": "invalid"}]},
+        {"variants": [{"name": "Hitam", "hex": "#111111", "imageUrl": "//outside.example/photo.jpg"}]},
+        {"name": "N" * 121},
+    ]
+
+    for index, changes in enumerate(invalid_changes):
+        response = client.post(
+            "/api/admin/frames",
+            json=base | {"sku": f"INVALID-{index}"} | changes,
+            headers=auth,
+        )
+        assert response.status_code == 422
+
+
+def test_preferensi_menolak_domain_invalid_dan_usage_duplikat(client):
+    session_id = client.post("/api/sessions").json()["session_id"]
+    valid = {"face_shape": "oval", "usages": ["kantor"], "style": "minimalis", "color": "emas", "budget": 3}
+    invalid_preferences = [
+        {"face_shape": "tidak-ada"},
+        {"usages": ["tidak-ada"]},
+        {"usages": ["kantor", "kantor"]},
+        {"style": "tidak-ada"},
+        {"color": "tidak-ada"},
+        {"budget": 5},
+    ]
+
+    for changes in invalid_preferences:
+        response = client.put(
+            f"/api/sessions/{session_id}/preferences",
+            json=valid | changes,
+        )
+        assert response.status_code == 422
+
+
 def test_seed_punya_4_foto_placeholder_dan_bisa_diakses(client):
     p = client.get("/api/frames/1").json()
     assert [i["slot"] for i in p["images"]] == ["front", "side", "worn", "detail"]  # urutan tampil
+    assert all("color" not in variant and "imageUrl" not in variant for variant in p["variants"])
     assert client.get(p["images"][0]["url"]).status_code == 200
     assert client.get(p["images"][0]["thumb_url"]).status_code == 200
 
@@ -161,3 +241,31 @@ def test_sesi_dan_preferensi(client):
     assert client.put(f"/api/sessions/{sid}/preferences", json=pref).status_code == 204
     assert client.put("/api/sessions/tidak-ada/preferences", json=pref).status_code == 404
     assert client.put(f"/api/sessions/{sid}/preferences", json={**pref, "usages": []}).status_code == 422
+
+
+def test_sku_dinormalisasi_sebelum_diperiksa_keunikannya(client, auth):
+    base = _draft(client)
+    base["sku"] = "case-test"
+    response = client.post("/api/admin/frames", json=base, headers=auth)
+    assert response.status_code == 201
+    product_id = response.json()["id"]
+    assert response.json()["sku"] == "CASE-TEST"
+    assert client.post("/api/admin/frames", json=base | {"sku": "CASE-TEST"}, headers=auth).status_code == 409
+    assert client.delete(f"/api/admin/frames/{product_id}", headers=auth).status_code == 204
+
+
+def test_varian_produk_valid_dan_image_url_kembali_dalam_camel_case(client, auth):
+    product = _draft(client) | {
+        "sku": "VARIANT-1",
+        "variants": [{"name": " Hitam Doff ", "hex": "#111111", "color": "hitam", "imageUrl": "/images/black.jpg"}],
+    }
+    response = client.post("/api/admin/frames", json=product, headers=auth)
+
+    assert response.status_code == 201
+    assert response.json()["variants"] == [{
+        "name": "Hitam Doff",
+        "hex": "#111111",
+        "color": "hitam",
+        "imageUrl": "/images/black.jpg",
+    }]
+    assert client.delete(f"/api/admin/frames/{response.json()['id']}", headers=auth).status_code == 204

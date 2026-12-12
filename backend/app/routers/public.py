@@ -1,10 +1,10 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import AdvisorSession, Product
-from ..schemas import PreferencesIn, ProductOut, SessionOut
+from ..schemas import ColorKey, FaceShapeKey, PreferencesIn, ProductOut, SessionOut, StyleKey
 
 router = APIRouter(prefix="/api")
 
@@ -36,13 +36,15 @@ def categories():
 @router.get("/frames", response_model=list[ProductOut])
 def list_frames(
     brand: str | None = None,
-    style: str | None = None,
-    face_shape: str | None = None,
-    color: str | None = None,
-    min_price: int | None = None,
-    max_price: int | None = None,
+    style: StyleKey | None = None,
+    face_shape: FaceShapeKey | None = None,
+    color: ColorKey | None = None,
+    min_price: int | None = Query(default=None, ge=0),
+    max_price: int | None = Query(default=None, ge=0),
     db: Session = Depends(get_db),
 ):
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(422, "Harga minimum tidak boleh melebihi harga maksimum.")
     q = db.query(Product).filter(Product.status == "active")
     if brand:
         q = q.filter(Product.brand == brand)

@@ -6,6 +6,7 @@ import { USE_API } from '@/services/api'
 import { COLORS, FACE_SHAPES, FRAME_SHAPES, STYLES, USAGES, labelOf } from '@/data/categories'
 import type { ColorKey, Frame, FrameStatus, Variant } from '@/types'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import { validateProductDraft } from './productValidation'
 
 type Draft = Omit<Frame, 'id'>
 const props = defineProps<{ frame: Frame | null }>() // null = tambah baru
@@ -48,21 +49,8 @@ function setVariantColor(variant: Variant, value: string) {
 }
 
 function submit() {
-  const e: Record<string, string> = {}
-  if (!form.name.trim()) e.name = 'Nama wajib diisi.'
-  if (!form.brand.trim()) e.brand = 'Brand wajib diisi.'
-  if (!form.sku.trim()) e.sku = 'SKU wajib diisi.'
-  if (!(form.price > 0)) e.price = 'Harga harus lebih dari 0.'
-  if (!form.usage.length) e.usage = 'Pilih minimal satu penggunaan.'
-  if (!form.faceShapes.length) e.faceShapes = 'Pilih minimal satu bentuk wajah.'
-  if (form.purchaseUrl && !/^https?:\/\//.test(form.purchaseUrl)) e.purchaseUrl = 'Tautan harus diawali http:// atau https://'
-  if (form.variants?.some((variant) => !variant.name.trim() || !/^#[0-9A-Fa-f]{6}$/.test(variant.hex))) {
-    e.variants = 'Lengkapi nama dan warna semua varian, atau hapus baris yang kosong.'
-  } else if (form.variants?.some((variant) => variant.imageUrl && !/^(https?:\/\/|\/)/.test(variant.imageUrl))) {
-    e.variants = 'URL foto varian harus berupa tautan http(s) atau path lokal yang diawali /.'
-  }
-  errors.value = e
-  if (Object.keys(e).length) return
+  errors.value = validateProductDraft(form)
+  if (Object.keys(errors.value).length) return
   emit('save', {
     ...form,
     name: form.name.trim(),
@@ -86,16 +74,16 @@ function submit() {
         <div><label class="label" for="p-mat">Material</label><input id="p-mat" v-model="form.material" class="field" /></div>
         <div><label class="label" for="p-sub">Subjudul katalog</label><input id="p-sub" v-model="form.subtitle" class="field" /></div>
         <div><label class="label" for="p-price">Harga (Rp)</label><input id="p-price" v-model.number="form.price" type="number" min="0" step="10000" class="field" /><p v-if="errors.price" class="mt-1 text-xs text-danger">{{ errors.price }}</p></div>
-        <div><label class="label" for="p-stock">Stok (unit)</label><input id="p-stock" v-model.number="form.stock" type="number" min="0" class="field" /></div>
+        <div><label class="label" for="p-stock">Stok (unit)</label><input id="p-stock" v-model.number="form.stock" type="number" min="0" class="field" /><p v-if="errors.stock" class="mt-1 text-xs text-danger">{{ errors.stock }}</p></div>
         <div><label class="label" for="p-shape">Bentuk frame</label><BaseSelect id="p-shape" v-model="form.shape" :options="FRAME_SHAPES" label="Bentuk frame" appearance="field" /></div>
         <div><label class="label" for="p-style">Gaya</label><BaseSelect id="p-style" v-model="form.style" :options="STYLES" label="Gaya frame" appearance="field" /></div>
         <div><label class="label" for="p-color">Warna dasar</label><BaseSelect id="p-color" v-model="form.color" :options="COLORS" label="Warna dasar" appearance="field" /></div>
         <div><label class="label" for="p-cname">Nama warna</label><input id="p-cname" v-model="form.colorName" class="field" /></div>
         <div class="grid grid-cols-4 gap-2 sm:col-span-2">
-          <div><label class="label" for="p-l">Lensa</label><input id="p-l" v-model.number="form.lensMm" type="number" class="field" /></div>
-          <div><label class="label" for="p-b">Bridge</label><input id="p-b" v-model.number="form.bridgeMm" type="number" class="field" /></div>
-          <div><label class="label" for="p-t">Tangkai</label><input id="p-t" v-model.number="form.templeMm" type="number" class="field" /></div>
-          <div><label class="label" for="p-w">Bobot (g)</label><input id="p-w" v-model.number="form.weightG" type="number" step="0.1" class="field" /></div>
+          <div><label class="label" for="p-l">Lensa</label><input id="p-l" v-model.number="form.lensMm" type="number" min="0" class="field" /><p v-if="errors.lensMm" class="mt-1 text-xs text-danger">{{ errors.lensMm }}</p></div>
+          <div><label class="label" for="p-b">Bridge</label><input id="p-b" v-model.number="form.bridgeMm" type="number" min="0" class="field" /><p v-if="errors.bridgeMm" class="mt-1 text-xs text-danger">{{ errors.bridgeMm }}</p></div>
+          <div><label class="label" for="p-t">Tangkai</label><input id="p-t" v-model.number="form.templeMm" type="number" min="0" class="field" /><p v-if="errors.templeMm" class="mt-1 text-xs text-danger">{{ errors.templeMm }}</p></div>
+          <div><label class="label" for="p-w">Bobot (g)</label><input id="p-w" v-model.number="form.weightG" type="number" min="0" step="0.1" class="field" /><p v-if="errors.weightG" class="mt-1 text-xs text-danger">{{ errors.weightG }}</p></div>
         </div>
         <div><label class="label" for="p-bt">Tipe bridge</label><input id="p-bt" v-model="form.bridgeType" class="field" /></div>
         <div><label class="label" for="p-lt">Lensa bawaan</label><input id="p-lt" v-model="form.lensType" class="field" /></div>
