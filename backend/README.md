@@ -10,9 +10,8 @@ Dokumentasi ini khusus untuk layanan backend. Backend menggunakan FastAPI, SQLAl
 | Login admin dengan JWT | Tersedia |
 | CRUD produk, perubahan status, dan unggah/hapus foto produk | Tersedia |
 | Sesi advisor dan penyimpanan preferensi | Tersedia |
-| Analisis bentuk wajah otomatis | Kode dan paket model tersedia. Membutuhkan dependensi opsional `requirements-face.txt`; konfigurasi Fly memakai VM 1 GB dan volume persisten untuk data serta cache bobot. Status layanan yang sedang berjalan bergantung pada deployment dan environment. |
-| Recommendation Engine di backend | Belum tersedia; `POST /api/recommendations` mengembalikan HTTP 501. Perhitungan rekomendasi saat ini berada di frontend. |
-| Analytics | Dihapus. Tidak ada endpoint atau pencatatan event analytics. Tabel legacy `analytics_events` dihapus saat startup jika masih ada. |
+| Analisis bentuk wajah otomatis | Kode dan paket model tersedia. Membutuhkan dependensi opsional `requirements-face.txt` dan file model pada server. Ketersediaan aktual bergantung pada konfigurasi environment. |
+| Skor dan ranking rekomendasi | Dijalankan di frontend dari katalog aktif dan preferensi pengguna. Endpoint backend `POST /api/recommendations` belum menyediakan perhitungan dan mengembalikan HTTP 501. |
 
 ## Struktur
 
@@ -77,7 +76,7 @@ Salin `.env.example` ke `.env` untuk pengembangan lokal. Untuk deployment, gunak
 
 | Variabel | Fungsi |
 |---|---|
-| `DATABASE_URL` | URL SQLAlchemy. Lokal: `sqlite:///./app.db`. Fly: `sqlite:////data/app.db`. |
+| `DATABASE_URL` | URL koneksi penyimpanan aplikasi. Lokal: `sqlite:///./app.db`. Fly: `sqlite:////data/app.db`. |
 | `JWT_SECRET` | Kunci penandatangan JWT. Wajib diganti dengan nilai acak kuat. |
 | `JWT_EXPIRE_MINUTES` | Lama berlaku token admin dalam menit. |
 | `ADMIN_EMAIL` | Email akun admin awal. |
@@ -100,7 +99,7 @@ Endpoint publik:
 |---|---|---|
 | `GET` | `/api/health` | Pemeriksaan layanan |
 | `GET` | `/api/categories` | Pilihan kategori dan anggaran |
-| `GET` | `/api/frames` | Produk aktif; filter opsional: `brand`, `style`, `face_shape`, `color`, `min_price`, `max_price` |
+| `GET` | `/api/frames` | Produk aktif; filter opsional: `brand`, `style`, `face_shape`, `color`, `min_price`, `max_price`; nilai kategori dan rentang harga divalidasi. |
 | `GET` | `/api/frames/{id}` | Detail produk aktif |
 | `POST` | `/api/sessions` | Membuat sesi advisor anonim |
 | `PUT` | `/api/sessions/{id}/preferences` | Menyimpan preferensi sesi |
@@ -123,6 +122,17 @@ Endpoint admin memerlukan header `Authorization: Bearer <token>`, kecuali login:
 
 Slot foto yang tersedia: `front`, `side`, `worn`, `detail`. Produk hanya dapat berstatus `active` jika memiliki foto `front`. Lihat skema lengkap dan contoh request di `/docs`.
 
+## Validasi input
+
+Validasi diterapkan pada backend meskipun frontend juga memeriksa sebagian input:
+
+- Data produk harus memakai kategori dan status yang dikenal. SKU dinormalisasi ke huruf kapital; SKU, nama, dan brand wajib terisi.
+- Harga harus lebih dari nol. Stok, ukuran, bobot, harga lama, dan popularitas tidak boleh negatif.
+- Preferensi advisor harus memakai kategori yang dikenal, sedikitnya satu penggunaan yang tidak duplikat, dan budget pada rentang yang tersedia.
+- URL pembelian menerima URL `http` atau `https` yang valid. Data varian memeriksa nama, kode warna, kategori, dan URL/path gambar.
+- Foto produk maksimal 5 MB, berformat JPEG/PNG/WebP, serta memenuhi resolusi minimum yang dikonfigurasi. Produk aktif harus memiliki foto tampak depan.
+- Filter katalog menolak kategori yang tidak dikenal, harga negatif, dan harga minimum yang lebih tinggi daripada harga maksimum.
+
 ## Database dan file
 
 - Database SQLite lokal: `backend/app.db`.
@@ -130,7 +140,7 @@ Slot foto yang tersedia: `front`, `side`, `worn`, `detail`. Produk hanya dapat b
 - Foto produk yang diunggah dibatasi maksimal 5 MB, harus berupa JPEG/PNG/WebP, dan mengikuti resolusi minimum yang dikonfigurasi.
 - Foto wajah hanya diproses di memori dan tidak disimpan oleh endpoint analisis.
 - Di Fly, volume pada `/data` menyimpan database dan foto agar bertahan saat mesin restart atau deploy ulang. Gunakan satu mesin untuk database SQLite ini; jangan menambah mesin backend tanpa strategi sinkronisasi database dan file.
-- Backend menjalankan `create_all` saat startup, bukan sistem migrasi skema umum. Tabel legacy `analytics_events` dihapus saat startup. Penghapusan ini permanen untuk tabel tersebut.
+- Backend membuat tabel yang belum ada saat startup; perubahan skema umum pada tabel yang sudah ada perlu ditangani secara terencana.
 
 Script data:
 
@@ -205,12 +215,15 @@ Tes backend dijalankan dari folder `backend`:
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-pytest
+python -m pytest -q
 ```
+
+Pemeriksaan terakhir menghasilkan 40 test backend lulus. Cakupannya meliputi API publik/admin, autentikasi dan pembatasan percobaan login, validasi payload dan filter, operasi foto, sesi advisor, serta pembungkus analisis wajah. Test analisis otomatis memakai predictor tiruan dan tidak mengukur akurasi model asli.
+
+Untuk test dan build frontend, lihat [README frontend](../frontend/README.md).
 
 ## Batasan dan catatan operasional
 
-- Recommendation Engine belum tersedia di backend; endpoint-nya sengaja mengembalikan 501.
 - Jika log menunjukkan `Out of memory: Killed process`, ukuran RAM mesin tidak cukup. Percobaan 512 MB pernah OOM; konfigurasi saat ini 1 GB. Pertimbangkan 2 GB jika OOM berulang dan cek biaya sebelum mengubah ukuran.
 - Jika log menunjukkan `libGL.so.1` hilang, deploy image yang dibangun dari Dockerfile terbaru; image tersebut memasang `libgl1` dan library OpenCV runtime.
 - Pembatas percobaan login berada di memori proses, sehingga akan reset saat proses restart.

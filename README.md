@@ -5,10 +5,12 @@ Aplikasi web untuk menjelajahi frame kacamata dan mendapatkan rekomendasi berdas
 ## Fitur
 
 - Katalog frame, filter, pengurutan, dan halaman detail produk.
-- Advisor dengan pilihan preferensi, skor rekomendasi, dan penjelasan kecocokan.
+- Advisor dengan pilihan preferensi, rekomendasi utama, alternatif, skor berbobot, dan penjelasan kecocokan.
 - Analisis bentuk wajah otomatis melalui backend; bentuk wajah juga dapat dipilih manual.
 - Panel admin untuk mengelola produk, foto, status, dan validasi produk masuk.
 - Frontend dapat dijalankan sendiri menggunakan data lokal.
+
+Perhitungan skor dan ranking rekomendasi MVP dilakukan di frontend berdasarkan bentuk wajah, gaya, penggunaan, anggaran, dan warna. Backend menyediakan katalog, sesi advisor, autentikasi dan pengelolaan produk, serta endpoint analisis wajah.
 
 ## Struktur repository
 
@@ -72,6 +74,24 @@ npm run dev
 
 Secara default frontend menggunakan API di `http://localhost:8000`. Konfigurasikan alamat API atau mode lokal melalui `frontend/.env`; lihat [panduan frontend](frontend/README.md).
 
+## Pengujian
+
+Jalankan pengujian backend dari folder `backend` dengan virtual environment aktif:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Jalankan pengujian frontend dari folder `frontend`:
+
+```powershell
+npm test
+npm run build
+```
+
+Test backend mencakup API publik dan admin, autentikasi, validasi data produk dan foto, sesi advisor, serta pembungkus analisis wajah. Test frontend mencakup layanan API, rekomendasi, alur advisor, katalog, dan validasi form produk. Pada pemeriksaan terakhir, 40 test backend dan 19 test frontend lulus; build produksi frontend juga berhasil. Analisis wajah pada test otomatis menggunakan predictor tiruan, sehingga hasil model asli perlu diverifikasi terpisah.
+
 ## Analisis wajah
 
 Dependensi analisis wajah dipisahkan dari dependensi backend inti. Untuk memasangnya di virtual environment backend:
@@ -99,4 +119,4 @@ Build menghasilkan `frontend/dist/`; `preview` menyajikan hasil build tersebut s
 - Foto produk disimpan backend di folder `UPLOAD_DIR` dan path-nya dicatat di database.
 - Foto wajah pengguna diproses di memori untuk analisis dan tidak disimpan sebagai file.
 - Jangan commit file `.env` atau memasukkan secret ke variabel frontend berawalan `VITE_`; nilai tersebut dikirim ke browser.
-- Endpoint backend `POST /api/recommendations` belum diimplementasikan. Skor rekomendasi saat ini dihitung di frontend.
+- Gunakan nilai rahasia yang kuat melalui konfigurasi environment saat menjalankan backend di lingkungan deployment.

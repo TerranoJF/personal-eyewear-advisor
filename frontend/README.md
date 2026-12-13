@@ -46,9 +46,16 @@ Semua variabel `VITE_` masuk ke bundle frontend dan dapat dilihat pengguna. Jang
 | Perintah | Fungsi |
 |---|---|
 | `npm run dev` | Server pengembangan dengan hot reload |
-| `npm test` | Menjalankan unit test dengan Vitest |
+| `npm test` | Menjalankan unit test Vitest untuk service, store, composable, dan validasi produk |
 | `npm run build` | Memeriksa tipe dengan `vue-tsc`, lalu membuat build produksi di `dist/` |
 | `npm run preview` | Menyajikan build yang sudah dibuat; jalankan `npm run build` terlebih dahulu |
+
+Pemeriksaan terakhir menghasilkan 19 test lulus dan build produksi berhasil. Untuk mengulanginya:
+
+```powershell
+npm test
+npm run build
+```
 
 ## Halaman
 
@@ -74,7 +81,9 @@ Halaman dimuat secara lazy melalui Vue Router. Dropdown bersama memakai `BaseSel
 - `src/services/recommend.ts` menghitung peringkat rekomendasi di frontend.
 - `src/services/frameApi.ts` menyesuaikan nama field frontend dan backend.
 
-Bobot skor saat ini: bentuk wajah 30%, gaya 25%, penggunaan 20%, anggaran 15%, dan warna 10%. Backend belum menyediakan Recommendation Engine; `POST /api/recommendations` mengembalikan HTTP 501.
+Bobot skor saat ini: bentuk wajah 30%, gaya 25%, penggunaan 20%, anggaran 15%, dan warna 10%. Perhitungan deterministik serta ranking dijalankan di frontend; backend menyediakan katalog produk dan analisis wajah.
+
+Form produk memvalidasi field wajib, rentang harga/stok/ukuran/bobot, pilihan penggunaan dan bentuk wajah, URL pembelian, serta data varian sebelum mengirim perubahan. Backend tetap melakukan validasi ulang ketika mode API digunakan.
 
 ## Aset gambar
 
