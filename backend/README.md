@@ -10,6 +10,7 @@ Dokumentasi ini khusus untuk layanan backend. Backend menggunakan FastAPI, SQLAl
 | Login admin dengan JWT | Tersedia |
 | CRUD produk, perubahan status, dan unggah/hapus foto produk | Tersedia |
 | Sesi advisor dan penyimpanan preferensi | Tersedia |
+| Kuota konsultasi Free | 2 konsultasi per bulan per ID anonim browser; backend menyimpan penghitung dan membatasi laju permintaan per IP |
 | Analisis bentuk wajah otomatis | Kode dan paket model tersedia. Membutuhkan dependensi opsional `requirements-face.txt` dan file model pada server. Ketersediaan aktual bergantung pada konfigurasi environment. |
 | Skor dan ranking rekomendasi | Dijalankan di frontend dari katalog aktif dan preferensi pengguna. Endpoint backend `POST /api/recommendations` belum menyediakan perhitungan dan mengembalikan HTTP 501. |
 
@@ -103,6 +104,8 @@ Endpoint publik:
 | `GET` | `/api/frames/{id}` | Detail produk aktif |
 | `POST` | `/api/sessions` | Membuat sesi advisor anonim |
 | `PUT` | `/api/sessions/{id}/preferences` | Menyimpan preferensi sesi |
+| `GET` | `/api/free-usage?visitor_id=<uuid>` | Membaca kuota Free bulanan untuk ID anonim browser |
+| `POST` | `/api/free-usage/consume` | Menggunakan satu konsultasi setelah rekomendasi berhasil dihitung; menolak setelah kuota habis |
 | `GET` | `/api/face/status` | Status analisis wajah; periksa `available` pada JSON, bukan hanya HTTP 200 |
 | `POST` | `/api/face/analyze` | Menganalisis satu foto; multipart field `file`, `session_id` opsional |
 | `POST` | `/api/recommendations` | Belum diimplementasikan; mengembalikan HTTP 501 |
@@ -121,6 +124,14 @@ Endpoint admin memerlukan header `Authorization: Bearer <token>`, kecuali login:
 | `DELETE` | `/api/admin/frames/{id}/images/{slot}` | Hapus foto pada slot |
 
 Slot foto yang tersedia: `front`, `side`, `worn`, `detail`. Produk hanya dapat berstatus `active` jika memiliki foto `front`. Lihat skema lengkap dan contoh request di `/docs`.
+
+### Kuota Free dan batasannya
+
+- ID anonim acak disimpan di `localStorage` browser; penghitung kuota disimpan backend dan berlaku gabungan untuk konsultasi unggah foto maupun pemilihan manual. Kuota direset pada pergantian bulan UTC.
+- Menghapus data situs, memakai browser/perangkat lain, atau mengganti ID dapat membuat identitas baru. Ini batas pemakaian wajar untuk tahap awal, bukan identitas yang tahan manipulasi.
+- Backend membatasi endpoint kuota hingga 30 permintaan per menit per IP sumber yang dilihat backend sebagai lapisan anti-spam. Hitungan IP hanya disimpan sementara di memori proses, tidak direkam di database; pengguna yang berbagi IP masih dapat terkena batas bersama. Di deployment, pastikan konfigurasi reverse proxy meneruskan IP dengan benar dan hanya mempercayai proxy yang dikenal.
+- Mode frontend statis (`VITE_USE_API=false`) menyimpan kuota di `localStorage` saja dan mudah direset.
+- Skor rekomendasi saat ini masih dihitung di frontend. Kuota backend mencegah alur UI normal setelah dua konsultasi, tetapi belum menjadi pengamanan kuat terhadap pengguna yang sengaja memodifikasi browser. Untuk penegakan premium yang kuat, pindahkan perhitungan rekomendasi ke backend sebelum menambahkan pembayaran.
 
 ## Validasi input
 

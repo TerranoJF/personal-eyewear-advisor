@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -16,6 +16,7 @@ const adv = useAdvisor()
 const { state } = adv
 const busy = ref(false)
 const errorMsg = ref('')
+onMounted(() => { void adv.refreshFreeUsage() })
 
 async function submit() {
   if (!adv.complete.value) return
@@ -189,7 +190,11 @@ const STYLE_IMAGES: Record<Style, string> = {
           <dl class="mt-4 space-y-3 text-sm">
             <div v-for="r in adv.profile.value" :key="r.k" class="flex justify-between gap-4"><dt class="caps !text-[10px]">{{ r.k }}:</dt><dd class="text-right font-medium">{{ r.v }}</dd></div>
           </dl>
-          <BaseButton block size="lg" class="mt-6" :disabled="!adv.complete.value || busy" @click="submit">{{ busy ? 'Menghitung…' : 'Hitung Rekomendasi Frame' }} <AppIcon v-if="!busy" name="arrow-right" :size="16" /></BaseButton>
+          <p v-if="adv.freeUsage.value" class="mt-5 rounded-lg bg-sand px-3 py-2.5 text-xs" role="status">Free: <b>{{ adv.freeUsage.value.used }}/{{ adv.freeUsage.value.limit }} konsultasi</b> bulan ini · tersisa {{ adv.freeUsage.value.remaining }}</p>
+          <p v-if="adv.freeUsage.value && adv.freeUsage.value.remaining === 0" class="mt-2 text-center text-xs text-brown-dark">Kuota habis. Anda bisa berkonsultasi lagi bulan depan.</p>
+          <p v-else-if="adv.freeUsageLoading.value" class="mt-5 text-center text-xs text-muted" role="status">Memeriksa kuota konsultasi…</p>
+          <p v-if="adv.freeUsageError.value" class="mt-2 text-center text-xs text-danger" role="alert">{{ adv.freeUsageError.value }}</p>
+          <BaseButton block size="lg" class="mt-3" :disabled="!adv.complete.value || busy || adv.freeUsageLoading.value || !adv.freeUsage.value || adv.freeUsage.value.remaining === 0" @click="submit">{{ busy ? 'Menghitung…' : adv.freeUsageLoading.value || !adv.freeUsage.value ? 'Memeriksa kuota…' : adv.freeUsage.value.remaining === 0 ? 'Kuota bulan ini habis' : 'Hitung Rekomendasi Frame' }} <AppIcon v-if="!busy && adv.freeUsage.value?.remaining" name="arrow-right" :size="16" /></BaseButton>
           <p class="mt-2 text-center text-[10px] uppercase tracking-wider text-muted">{{ adv.complete.value ? 'Rekomendasi dihitung dari katalog aktif terbaru' : 'Lengkapi foto dan semua preferensi' }}</p>
           <p v-if="errorMsg" class="mt-3 text-center text-sm text-danger" role="alert">{{ errorMsg }}</p>
         </section>

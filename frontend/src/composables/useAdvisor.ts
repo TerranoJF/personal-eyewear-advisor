@@ -2,6 +2,7 @@ import { computed, reactive, ref } from 'vue'
 import { BUDGETS, COLORS, FACE_SHAPES, USAGES, joinLabels, labelOf } from '@/data/categories'
 import { ApiError, USE_API, api } from '@/services/api'
 import { analyzeFace } from '@/services/face'
+import { consumeFreeUsage, getFreeUsage, type FreeUsage } from '@/services/freeUsage'
 import { recommend } from '@/services/recommend'
 import { useFrames } from '@/stores/framesStore'
 import type { ColorKey, FaceShape, Preferences, Recommendation, Style, Usage } from '@/types'
@@ -27,6 +28,9 @@ const results = ref<Recommendation[]>([])
 const prefs = ref<Preferences | null>(null)
 const sessionId = ref('')
 const error = ref('')
+const freeUsage = ref<FreeUsage | null>(null)
+const freeUsageLoading = ref(false)
+const freeUsageError = ref('')
 let serverSessionId = ''
 
 // Hasil analisis bentuk wajah otomatis (backend). 'unavailable' = layanan/model belum siap -> pilih manual.
@@ -56,6 +60,20 @@ export function useAdvisor() {
     { k: 'Warna', v: state.color ? COLORS.find((c) => c.value === state.color)?.advisorLabel ?? '' : '—' },
     { k: 'Anggaran', v: state.budget !== null ? BUDGETS[state.budget].label : '—' },
   ])
+
+  async function refreshFreeUsage(): Promise<boolean> {
+    freeUsageLoading.value = true
+    freeUsageError.value = ''
+    try {
+      freeUsage.value = await getFreeUsage()
+      return true
+    } catch (e) {
+      freeUsageError.value = e instanceof Error ? e.message : 'Kuota konsultasi tidak dapat diperiksa.'
+      return false
+    } finally {
+      freeUsageLoading.value = false
+    }
+  }
 
   /** Buat sesi anonim di backend bila belum ada (dipakai untuk mencatat hasil analisis & preferensi). */
   async function ensureSession() {
@@ -125,17 +143,35 @@ export function useAdvisor() {
   async function calculate() {
     if (!complete.value) return false
     error.value = ''
+    if (!await refreshFreeUsage()) {
+      error.value = freeUsageError.value
+      return false
+    }
+    if (!freeUsage.value?.remaining) {
+      error.value = 'Kuota 2 konsultasi gratis bulan ini sudah habis.'
+      return false
+    }
     await loadPublic() // pastikan katalog aktif terbaru sudah dimuat
     if (framesError.value) { error.value = framesError.value; return false }
-    prefs.value = { faceShape: state.faceShape!, usages: [...state.usages], style: state.style!, color: state.color!, budget: state.budget! }
-    results.value = recommend(frames.value, prefs.value)
+    const nextPrefs: Preferences = { faceShape: state.faceShape!, usages: [...state.usages], style: state.style!, color: state.color!, budget: state.budget! }
+    const nextResults = recommend(frames.value, nextPrefs)
+    if (!nextResults.length) { error.value = 'Belum ada frame aktif untuk dibuatkan rekomendasi.'; return false }
+    try {
+      freeUsage.value = await consumeFreeUsage()
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Kuota konsultasi tidak dapat diperbarui.'
+      await refreshFreeUsage()
+      return false
+    }
+    prefs.value = nextPrefs
+    results.value = nextResults
     if (!sessionId.value) sessionId.value = `#EF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
     await syncSession(prefs.value)
     return true
   }
   function reset() { clearPhoto(); state.usages = []; state.style = null; state.color = null; state.budget = null; results.value = []; prefs.value = null; sessionId.value = ''; serverSessionId = '' }
 
-  return { state, face, results, prefs, sessionId, error, syncSession, previewSrc, hasPhoto, photoDone, prefsDone, complete, progress, stepsDone, profile, setPhoto, reanalyze, chooseShape, useSample, clearPhoto, toggleUsage, calculate, reset }
+  return { state, face, results, prefs, sessionId, error, freeUsage, freeUsageLoading, freeUsageError, refreshFreeUsage, syncSession, previewSrc, hasPhoto, photoDone, prefsDone, complete, progress, stepsDone, profile, setPhoto, reanalyze, chooseShape, useSample, clearPhoto, toggleUsage, calculate, reset }
 }
 
 import { STYLES } from '@/data/categories'

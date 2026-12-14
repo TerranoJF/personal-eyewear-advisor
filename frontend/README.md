@@ -77,6 +77,7 @@ Halaman dimuat secara lazy melalui Vue Router. Dropdown bersama memakai `BaseSel
 
 - `src/stores/framesStore.ts` mengelola katalog dan operasi produk. Mode API membaca/menulis melalui backend; mode statis memakai `localStorage`.
 - `src/composables/useAdvisor.ts` menyimpan preferensi dan hasil alur Advisor.
+- `src/services/freeUsage.ts` mengelola kuota Free dua konsultasi per bulan; mode API memakai penghitung backend dan mode statis menyimpan kuota lokal.
 - `src/services/face.ts` mengirim foto ke endpoint analisis wajah backend.
 - `src/services/recommend.ts` menghitung peringkat rekomendasi di frontend.
 - `src/services/frameApi.ts` menyesuaikan nama field frontend dan backend.

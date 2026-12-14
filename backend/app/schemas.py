@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, computed_field, field_validator
 
@@ -176,6 +177,17 @@ class TokenOut(BaseModel):
 
 class SessionOut(BaseModel):
     session_id: str
+
+
+class FreeUsageIn(BaseModel):
+    visitor_id: UUID
+
+
+class FreeUsageOut(BaseModel):
+    month: str
+    limit: int
+    used: int
+    remaining: int
 
 
 class PreferencesIn(BaseModel):

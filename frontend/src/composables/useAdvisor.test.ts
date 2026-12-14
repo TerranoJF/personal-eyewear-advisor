@@ -5,6 +5,13 @@ const mocks = vi.hoisted(() => ({
   frames: { value: [] as { id: number; status: string }[] },
   framesError: { value: '' },
   loadPublic: vi.fn(async () => {}),
+  freeUsage: { month: '2026-12', limit: 2, used: 0, remaining: 2 },
+  getFreeUsage: vi.fn(async () => ({ ...mocks.freeUsage })),
+  consumeFreeUsage: vi.fn(async () => {
+    mocks.freeUsage.used += 1
+    mocks.freeUsage.remaining -= 1
+    return { ...mocks.freeUsage }
+  }),
   useApi: false,
 }))
 
@@ -12,6 +19,11 @@ vi.mock('@/services/api', () => ({
   ApiError: class ApiError extends Error {},
   get USE_API() { return mocks.useApi },
   api: vi.fn(),
+}))
+
+vi.mock('@/services/freeUsage', () => ({
+  getFreeUsage: mocks.getFreeUsage,
+  consumeFreeUsage: mocks.consumeFreeUsage,
 }))
 
 vi.mock('@/stores/framesStore', () => ({
@@ -30,8 +42,11 @@ describe('advisor workflow', () => {
     mocks.frames.value = [makeFrame()]
     mocks.framesError.value = ''
     mocks.useApi = false
+    mocks.freeUsage = { month: '2026-12', limit: 2, used: 0, remaining: 2 }
     mocks.loadPublic.mockClear()
     mocks.loadPublic.mockResolvedValue(undefined)
+    mocks.getFreeUsage.mockClear()
+    mocks.consumeFreeUsage.mockClear()
     vi.mocked(api).mockReset()
     useAdvisor().reset()
   })
@@ -67,6 +82,7 @@ describe('advisor workflow', () => {
     await expect(advisor.calculate()).resolves.toBe(true)
 
     expect(mocks.loadPublic).toHaveBeenCalledOnce()
+    expect(mocks.consumeFreeUsage).toHaveBeenCalledOnce()
     expect(advisor.prefs.value).toMatchObject({
       faceShape: 'oval',
       usages: ['harian'],
@@ -135,5 +151,36 @@ describe('advisor workflow', () => {
 
     expect(advisor.error.value).toBe('Katalog gagal dimuat')
     expect(advisor.results.value).toEqual([])
+  })
+
+  it('blocks a third consultation when the monthly quota is exhausted', async () => {
+    const advisor = useAdvisor()
+    advisor.useSample('oval')
+    advisor.toggleUsage('harian')
+    advisor.state.style = 'minimalis'
+    advisor.state.color = 'hitam'
+    advisor.state.budget = 0
+    mocks.freeUsage = { month: '2026-12', limit: 2, used: 2, remaining: 0 }
+
+    await expect(advisor.calculate()).resolves.toBe(false)
+
+    expect(advisor.error.value).toContain('sudah habis')
+    expect(mocks.loadPublic).not.toHaveBeenCalled()
+    expect(mocks.consumeFreeUsage).not.toHaveBeenCalled()
+  })
+
+  it('does not consume quota when no active frames can be recommended', async () => {
+    const advisor = useAdvisor()
+    advisor.useSample('oval')
+    advisor.toggleUsage('harian')
+    advisor.state.style = 'minimalis'
+    advisor.state.color = 'hitam'
+    advisor.state.budget = 0
+    mocks.frames.value = []
+
+    await expect(advisor.calculate()).resolves.toBe(false)
+
+    expect(advisor.error.value).toContain('Belum ada frame aktif')
+    expect(mocks.consumeFreeUsage).not.toHaveBeenCalled()
   })
 })

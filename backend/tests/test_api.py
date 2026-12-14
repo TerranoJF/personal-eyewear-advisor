@@ -1,5 +1,6 @@
 """Tes API. Jalankan dari folder backend:  pip install -r requirements-dev.txt  lalu  pytest"""
 import io
+import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -85,6 +86,62 @@ def test_recommendations_masih_mengembalikan_501(client):
     response = client.post("/api/recommendations")
     assert response.status_code == 501
     assert response.json()["detail"] == "Recommendation engine belum diimplementasikan"
+
+
+def test_kuota_free_maksimal_dua_konsultasi_dan_berlaku_bersama(client):
+    visitor_id = str(uuid.uuid4())
+    status_url = f"/api/free-usage?visitor_id={visitor_id}"
+    assert client.get(status_url).json() == {
+        "month": datetime.now(timezone.utc).strftime("%Y-%m"),
+        "limit": 2,
+        "used": 0,
+        "remaining": 2,
+    }
+
+    for expected_used in (1, 2):
+        response = client.post("/api/free-usage/consume", json={"visitor_id": visitor_id})
+        assert response.status_code == 200
+        assert response.json()["used"] == expected_used
+        assert response.json()["remaining"] == 2 - expected_used
+
+    exhausted = client.post("/api/free-usage/consume", json={"visitor_id": visitor_id})
+    assert exhausted.status_code == 429
+    assert client.get(status_url).json()["used"] == 2
+
+
+def test_kuota_free_reset_di_bulan_baru(client, monkeypatch):
+    from app.routers import public
+
+    visitor_id = str(uuid.uuid4())
+    monkeypatch.setattr(public, "_current_month", lambda: "2026-11")
+    assert client.post("/api/free-usage/consume", json={"visitor_id": visitor_id}).json()["used"] == 1
+
+    monkeypatch.setattr(public, "_current_month", lambda: "2026-12")
+    response = client.get(f"/api/free-usage?visitor_id={visitor_id}")
+    assert response.json() == {"month": "2026-12", "limit": 2, "used": 0, "remaining": 2}
+
+
+def test_kuota_free_menolak_id_pengunjung_invalid(client):
+    assert client.get("/api/free-usage?visitor_id=bukan-uuid").status_code == 422
+    assert client.post("/api/free-usage/consume", json={"visitor_id": "bukan-uuid"}).status_code == 422
+
+
+def test_kuota_free_membatasi_laju_per_ip(client, monkeypatch):
+    from app.routers import public
+
+    public._free_requests.clear()
+    now = [1_000.0]
+    monkeypatch.setattr(public, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    try:
+        for _ in range(public.FREE_RATE_LIMIT):
+            visitor_id = str(uuid.uuid4())
+            response = client.get(f"/api/free-usage?visitor_id={visitor_id}")
+            assert response.status_code == 200
+
+        visitor_id = str(uuid.uuid4())
+        assert client.get(f"/api/free-usage?visitor_id={visitor_id}").status_code == 429
+    finally:
+        public._free_requests.clear()
 
 
 def test_public_hanya_produk_aktif(client):

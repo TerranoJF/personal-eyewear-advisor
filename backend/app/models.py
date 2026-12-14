@@ -91,3 +91,10 @@ class AdvisorSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     preferences: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     face_attrs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class FreeUsage(Base):
+    __tablename__ = "free_usage"
+    visitor_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    month: Mapped[str] = mapped_column(String(7), index=True)
+    used: Mapped[int] = mapped_column(Integer, default=0)
