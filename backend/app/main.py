@@ -13,7 +13,7 @@ load_dotenv()
 from . import models  # noqa: E402,F401
 from .db import Base, drop_legacy_analytics_table, ensure_product_submitted_at, engine  # noqa: E402
 from .images import upload_dir  # noqa: E402
-from .routers import admin, face, public  # noqa: E402
+from .routers import admin, auth, face, public  # noqa: E402
 from .seed import run as seed  # noqa: E402
 
 
@@ -46,4 +46,5 @@ app.mount("/media", StaticFiles(directory=upload_dir()), name="media")  # foto p
 
 app.include_router(public.router)
 app.include_router(admin.router)
+app.include_router(auth.router)
 app.include_router(face.router)

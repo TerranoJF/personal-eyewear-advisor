@@ -38,6 +38,7 @@ Buat `frontend/.env` bila perlu mengubah nilai berikut:
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8000` | URL dasar backend FastAPI |
 | `VITE_USE_API` | `true` | Gunakan API kecuali nilainya tepat `false` |
+| `VITE_GOOGLE_CLIENT_ID` | kosong | Client ID OAuth Web Google Identity Services; bukan secret |
 
 Semua variabel `VITE_` masuk ke bundle frontend dan dapat dilihat pengguna. Jangan simpan secret atau kredensial di dalamnya.
 
@@ -63,7 +64,7 @@ npm run build
 |---|---|
 | `/` | Beranda dan produk pilihan |
 | `/advisor` | Foto atau contoh wajah dan preferensi rekomendasi |
-| `/advisor/hasil` | Hasil rekomendasi dan rincian skor |
+| `/advisor/hasil` | Hasil rekomendasi dan rincian skor; penyesuaian preferensi hanya untuk PRO |
 | `/frames` | Katalog, pencarian, filter, dan pengurutan |
 | `/frames/:id` | Detail frame |
 | `/admin/login` | Login admin |
@@ -72,12 +73,14 @@ npm run build
 | `/admin/incoming` | Validasi produk masuk |
 
 Halaman dimuat secara lazy melalui Vue Router. Dropdown bersama memakai `BaseSelect`; layout admin menyesuaikan ukuran layar dan sidebar desktop dapat dibuka atau ditutup.
+Panel akun Free/PRO ada di kanan atas navigasi. Login dan pendaftaran pengguna memakai Google; akun dibuat otomatis pada login pertama. Tombol Upgrade masih placeholder sampai pembayaran sandbox dibuat.
 
 ## Alur data
 
 - `src/stores/framesStore.ts` mengelola katalog dan operasi produk. Mode API membaca/menulis melalui backend; mode statis memakai `localStorage`.
 - `src/composables/useAdvisor.ts` menyimpan preferensi dan hasil alur Advisor.
 - `src/services/freeUsage.ts` mengelola kuota Free dua konsultasi per bulan; mode API memakai penghitung backend dan mode statis menyimpan kuota lokal.
+- `src/services/userAuth.ts` mengelola sesi akun Google dan status Free/PRO dari backend.
 - `src/services/face.ts` mengirim foto ke endpoint analisis wajah backend.
 - `src/services/recommend.ts` menghitung peringkat rekomendasi di frontend.
 - `src/services/frameApi.ts` menyesuaikan nama field frontend dan backend.
@@ -107,7 +110,10 @@ Di Site configuration → Environment variables, atur:
 |---|---|
 | `VITE_API_BASE_URL` | URL backend, misalnya `https://backend-personal-eyewear-advisory.fly.dev` |
 | `VITE_USE_API` | `true` |
+| `VITE_GOOGLE_CLIENT_ID` | Client ID OAuth Web yang sama dengan konfigurasi backend |
 
 Setelah mengubah environment variable, deploy ulang agar nilainya masuk ke bundle. Pastikan `CORS_ORIGINS` di backend mengizinkan origin Netlify, misalnya `https://personal-eyewear-advisor.netlify.app`. Jangan menambahkan slash di akhir URL origin.
+
+Untuk login Google, buat OAuth Client ID bertipe Web application di Google Cloud Console dan daftarkan origin frontend lokal serta produksi sebagai Authorized JavaScript origins. Atur Client ID yang sama sebagai `VITE_GOOGLE_CLIENT_ID` di Netlify dan `GOOGLE_CLIENT_ID` di backend. Jangan menaruh client secret di frontend. Frontend statis tanpa backend tidak mendukung login Google.
 
 Jika frontend tidak bisa mengakses API, periksa URL di `VITE_API_BASE_URL`, `CORS_ORIGINS` backend, lalu buka `/api/health` pada domain backend. Nilai default frontend adalah `http://localhost:8000`, jadi jangan mengandalkan nilai default untuk deployment Netlify.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -8,13 +8,17 @@ import { useAdvisor } from '@/composables/useAdvisor'
 import { BUDGETS, COLORS, STYLES, USAGES, colorHex, joinLabels, labelOf } from '@/data/categories'
 import { mainImage, rupiah } from '@/data/format'
 import { partDetails, recommend } from '@/services/recommend'
+import { useUserAuth } from '@/services/userAuth'
 import { useFrames } from '@/stores/framesStore'
 import type { ColorKey, Preferences, Style, Usage } from '@/types'
 
 const router = useRouter()
 const adv = useAdvisor()
+const userAuth = useUserAuth()
+const isPro = computed(() => userAuth.user.value?.plan === 'pro')
 const { frames } = useFrames()
 const { results, prefs, sessionId } = adv
+onMounted(() => { void userAuth.restore() })
 
 const sel = ref(0)
 const top = computed(() => results.value[sel.value])
@@ -29,7 +33,7 @@ function toggleUsage(u: Usage) { const a = draft.value.usages; const i = a.index
 function resetDraft() { if (prefs.value) draft.value = { usages: [...prefs.value.usages], style: prefs.value.style, color: prefs.value.color, budget: prefs.value.budget } }
 const applied = ref(false)
 function apply() {
-  if (!prefs.value || !draft.value.usages.length) return
+  if (!isPro.value || !prefs.value || !draft.value.usages.length) return
   prefs.value = { ...prefs.value, ...draft.value, usages: [...draft.value.usages] }
   results.value = recommend(frames.value, prefs.value)
   // void adv.syncSession(prefs.value)
@@ -120,7 +124,7 @@ const print = () => window.print()
       </section>
 
       <!-- Eksplorasi skenario -->
-      <section class="mt-12 rounded-2xl bg-sand p-5 sm:p-10">
+      <section v-if="isPro" class="mt-12 rounded-2xl bg-sand p-5 sm:p-10">
         <div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Penyesuaian preferensi</p><h2 class="mt-2 text-3xl">Coba Kombinasi Gaya Lain</h2><p class="mt-1 text-sm text-muted">Ubah pilihan gaya atau anggaran untuk melihat alternatif kacamata secara langsung.</p></div></div>
         <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           <div><p class="caps !text-ink">Pilihan gaya</p><div class="mt-2 grid grid-cols-2 gap-1.5"><button v-for="s in exploreStyles" :key="s.value" class="rounded bg-white px-3 py-2.5 text-xs" :class="draft.style === s.value ? '!bg-ink text-white' : 'hover:bg-sand'" @click="draft.style = s.value as Style">{{ s.label }}</button></div></div>
@@ -130,6 +134,17 @@ const print = () => window.print()
         </div>
         <div class="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-muted"><p class="flex items-center gap-2"><AppIcon name="refresh" :size="14" />Hasil langsung diperbarui tanpa perlu mengunggah ulang foto wajah.</p><div class="flex items-center gap-3"><button class="hover:text-ink" @click="resetDraft">Reset</button><BaseButton :disabled="!draft.usages.length" @click="apply"><AppIcon name="refresh" :size="15" />Terapkan Perubahan</BaseButton></div></div>
         <p v-if="applied" class="mt-3 text-sm text-sageink" role="status">Hasil diperbarui sesuai preferensi baru.</p>
+      </section>
+      <section v-else class="mt-12 flex flex-col gap-5 rounded-2xl border border-line bg-sand p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <div class="flex items-start gap-4">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white"><AppIcon name="lock" :size="22" /></span>
+          <div>
+            <p class="eyebrow">Fitur PRO</p>
+            <h2 class="mt-2 text-3xl">Penyesuaian Preferensi</h2>
+            <p class="mt-2 max-w-xl text-sm text-muted">Coba kombinasi gaya dan dapatkan rekomendasi tambahan. Fitur ini terkunci untuk akun Free.</p>
+          </div>
+        </div>
+        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Upgrade PRO segera hadir</span>
       </section>
 
       <section class="no-print panel mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">

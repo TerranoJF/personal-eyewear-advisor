@@ -190,6 +190,24 @@ class FreeUsageOut(BaseModel):
     remaining: int
 
 
+class GoogleLoginIn(BaseModel):
+    credential: str = Field(min_length=1, max_length=8192)
+
+
+class UserAccountOut(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    picture: str | None = None
+    plan: Literal["free", "pro"]
+    premium_until: datetime | None = None
+
+
+class GoogleLoginOut(BaseModel):
+    access_token: str
+    user: UserAccountOut
+
+
 class PreferencesIn(BaseModel):
     """Preferensi advisor yang disimpan pada advisor_session (UC-02)."""
     face_shape: FaceShapeKey

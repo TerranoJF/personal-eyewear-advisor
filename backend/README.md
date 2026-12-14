@@ -8,6 +8,8 @@ Dokumentasi ini khusus untuk layanan backend. Backend menggunakan FastAPI, SQLAl
 |---|---|
 | Health check, kategori, katalog dan detail produk | Tersedia |
 | Login admin dengan JWT | Tersedia |
+| Login/pendaftaran pengguna melalui Google | Tersedia setelah `GOOGLE_CLIENT_ID` dikonfigurasi; akun baru otomatis berstatus Free |
+| Status masa aktif PRO | Field akun disiapkan; masa premium hanya aktif sampai `premium_until`. Pembayaran belum diimplementasikan |
 | CRUD produk, perubahan status, dan unggah/hapus foto produk | Tersedia |
 | Sesi advisor dan penyimpanan preferensi | Tersedia |
 | Kuota konsultasi Free | 2 konsultasi per bulan per ID anonim browser; backend menyimpan penghitung dan membatasi laju permintaan per IP |
@@ -21,6 +23,7 @@ backend/
 ├── app/
 │   ├── routers/
 │   │   ├── admin.py          # Login dan pengelolaan produk
+│   │   ├── auth.py           # Login pengguna via Google dan profil akun
 │   │   ├── face.py           # Status dan analisis wajah
 │   │   └── public.py         # Health, kategori, katalog, sesi advisor
 │   ├── main.py               # Aplikasi FastAPI, CORS, startup
@@ -79,7 +82,8 @@ Salin `.env.example` ke `.env` untuk pengembangan lokal. Untuk deployment, gunak
 |---|---|
 | `DATABASE_URL` | URL koneksi penyimpanan aplikasi. Lokal: `sqlite:///./app.db`. Fly: `sqlite:////data/app.db`. |
 | `JWT_SECRET` | Kunci penandatangan JWT. Wajib diganti dengan nilai acak kuat. |
-| `JWT_EXPIRE_MINUTES` | Lama berlaku token admin dalam menit. |
+| `JWT_EXPIRE_MINUTES` | Lama berlaku token JWT admin dan akun pengguna dalam menit. |
+| `GOOGLE_CLIENT_ID` | OAuth Web Client ID untuk memverifikasi Google ID token; sama dengan `VITE_GOOGLE_CLIENT_ID` di frontend. |
 | `ADMIN_EMAIL` | Email akun admin awal. |
 | `ADMIN_PASSWORD` | Password akun admin awal. Wajib diganti. Akun dibuat hanya jika email tersebut belum ada di database. |
 | `CORS_ORIGINS` | Daftar origin frontend yang diizinkan, dipisahkan koma tanpa slash akhir. Contoh: `http://localhost:5173`. |
@@ -104,6 +108,8 @@ Endpoint publik:
 | `GET` | `/api/frames/{id}` | Detail produk aktif |
 | `POST` | `/api/sessions` | Membuat sesi advisor anonim |
 | `PUT` | `/api/sessions/{id}/preferences` | Menyimpan preferensi sesi |
+| `POST` | `/api/auth/google` | Memverifikasi Google ID token, membuat akun pertama kali, lalu mengembalikan JWT aplikasi |
+| `GET` | `/api/auth/me` | Mengambil profil dan status Free/PRO untuk JWT pengguna |
 | `GET` | `/api/free-usage?visitor_id=<uuid>` | Membaca kuota Free bulanan untuk ID anonim browser |
 | `POST` | `/api/free-usage/consume` | Menggunakan satu konsultasi setelah rekomendasi berhasil dihitung; menolak setelah kuota habis |
 | `GET` | `/api/face/status` | Status analisis wajah; periksa `available` pada JSON, bukan hanya HTTP 200 |
@@ -212,6 +218,7 @@ fly secrets set `
   DATABASE_URL="sqlite:////data/app.db" `
   UPLOAD_DIR="/data/uploads" `
   FACE_PRELOAD="false" `
+  GOOGLE_CLIENT_ID="CLIENT_ID_DARI_GOOGLE_CLOUD" `
   ADMIN_EMAIL="admin@eyeframe.id" `
   JWT_SECRET="GANTI_DENGAN_SECRET_ACAK_PANJANG" `
   ADMIN_PASSWORD="GANTI_DENGAN_PASSWORD_KUAT" `
@@ -256,6 +263,11 @@ Untuk test dan build frontend, lihat [README frontend](../frontend/README.md).
 
 ## Batasan dan catatan operasional
 
+- Akun pengguna baru dibuat otomatis dari Google ID token terverifikasi; data profil minimum (ID Google, nama, email, foto profil) disimpan di database. Tabel baru dibuat saat startup; tidak perlu reset database.
+- Atur `GOOGLE_CLIENT_ID` di Fly dan `VITE_GOOGLE_CLIENT_ID` di frontend. Daftarkan origin lokal dan production di Google Cloud Console → OAuth Client ID → Authorized JavaScript origins. Client ID boleh publik; jangan pernah memasukkan client secret ke variabel `VITE_`.
+- Sesi user memakai JWT di `sessionStorage`; logout menghapus token dari browser. Token yang sudah disalin tetap berlaku sampai kedaluwarsa sesuai `JWT_EXPIRE_MINUTES`.
+- Akun baru berstatus Free. Status PRO diturunkan dari waktu `premium_until`; aktivasi pembayaran dan perpanjangan belum tersedia. Tombol upgrade frontend masih placeholder.
+- Penguncian penyesuaian preferensi saat ini diterapkan di UI; mesin rekomendasi masih berjalan di frontend. Sebelum pembayaran nyata, pindahkan pemeriksaan paket dan kalkulasi ke backend agar penguncian tidak dapat dilewati dengan memodifikasi browser.
 - Jika log menunjukkan `Out of memory: Killed process`, ukuran RAM mesin tidak cukup. Percobaan 512 MB pernah OOM; konfigurasi saat ini 1 GB. Pertimbangkan 2 GB jika OOM berulang dan cek biaya sebelum mengubah ukuran.
 - Jika log menunjukkan `libGL.so.1` hilang, deploy image yang dibangun dari Dockerfile terbaru; image tersebut memasang `libgl1` dan library OpenCV runtime.
 - Pembatas percobaan login berada di memori proses, sehingga akan reset saat proses restart.

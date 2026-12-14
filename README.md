@@ -7,6 +7,8 @@ Aplikasi web untuk menjelajahi frame kacamata dan mendapatkan rekomendasi berdas
 - Katalog frame, filter, pengurutan, dan halaman detail produk.
 - Advisor dengan pilihan preferensi, rekomendasi utama, alternatif, skor berbobot, dan penjelasan kecocokan.
 - Kuota Free: maksimal 2 konsultasi per bulan, berlaku gabungan untuk unggah foto dan pilihan bentuk wajah manual.
+- Akun pengguna dibuat lewat Google; panel akun menampilkan status Free/PRO. Pembayaran dan aktivasi PRO belum tersedia.
+- Eksplorasi kombinasi preferensi di halaman hasil dikunci untuk akun Free dan disediakan untuk PRO.
 - Analisis bentuk wajah otomatis melalui backend; bentuk wajah juga dapat dipilih manual.
 - Panel admin untuk mengelola produk, foto, status, dan validasi produk masuk.
 - Frontend dapat dijalankan sendiri menggunakan data lokal.

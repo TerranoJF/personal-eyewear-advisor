@@ -144,6 +144,68 @@ def test_kuota_free_membatasi_laju_per_ip(client, monkeypatch):
         public._free_requests.clear()
 
 
+def test_login_google_membuat_akun_free_dan_memisahkannya_dari_admin(client, monkeypatch):
+    from app.routers import auth as auth_router
+
+    claims = {
+        "sub": "google-user-001",
+        "email": "user@example.com",
+        "email_verified": True,
+        "name": "Eyewear User",
+        "picture": "https://example.com/avatar.png",
+    }
+    monkeypatch.setattr(auth_router, "_verify_google_credential", lambda _: claims)
+
+    response = client.post("/api/auth/google", json={"credential": "google-id-token"})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["user"]["email"] == "user@example.com"
+    assert result["user"]["name"] == "Eyewear User"
+    assert result["user"]["plan"] == "free"
+    headers = {"Authorization": f"Bearer {result['access_token']}"}
+
+    assert client.get("/api/auth/me", headers=headers).json()["id"] == result["user"]["id"]
+    assert client.get("/api/admin/frames", headers=headers).status_code == 401
+    assert client.get("/api/auth/me").status_code == 401
+
+    from app.db import SessionLocal
+    from app.models import UserAccount
+
+    db = SessionLocal()
+    try:
+        account = db.get(UserAccount, result["user"]["id"])
+        account.premium_until = datetime.now(timezone.utc) + timedelta(days=30)
+        db.commit()
+    finally:
+        db.close()
+    premium = client.get("/api/auth/me", headers=headers).json()
+    assert premium["plan"] == "pro"
+    assert premium["premium_until"]
+
+    second_login = client.post("/api/auth/google", json={"credential": "another-google-id-token"})
+    assert second_login.status_code == 200
+    assert second_login.json()["user"]["id"] == result["user"]["id"]
+    assert second_login.json()["user"]["plan"] == "pro"
+
+
+def test_login_google_menolak_email_tidak_terverifikasi(client, monkeypatch):
+    from app.routers import auth as auth_router
+
+    monkeypatch.setattr(auth_router, "_verify_google_credential", lambda _: {
+        "sub": "unverified-user",
+        "email": "unverified@example.com",
+        "email_verified": False,
+    })
+    response = client.post("/api/auth/google", json={"credential": "google-id-token"})
+    assert response.status_code == 401
+
+
+def test_login_google_memerlukan_client_id_backend(client, monkeypatch):
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    response = client.post("/api/auth/google", json={"credential": "google-id-token"})
+    assert response.status_code == 503
+
+
 def test_public_hanya_produk_aktif(client):
     items = client.get("/api/frames").json()
     expected_count = sum(frame["status"] == "active" for frame in load_seed_frames())
