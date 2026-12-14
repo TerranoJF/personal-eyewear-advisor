@@ -4,7 +4,9 @@ import { makeFrame } from '@/test/fixtures'
 const mocks = vi.hoisted(() => ({
   frames: { value: [] as { id: number; status: string }[] },
   framesError: { value: '' },
+  isPro: { value: false },
   loadPublic: vi.fn(async () => {}),
+  analyzeFace: vi.fn(),
   freeUsage: { month: '2026-12', limit: 2, used: 0, remaining: 2 },
   getFreeUsage: vi.fn(async () => ({ ...mocks.freeUsage })),
   consumeFreeUsage: vi.fn(async () => {
@@ -26,6 +28,14 @@ vi.mock('@/services/freeUsage', () => ({
   consumeFreeUsage: mocks.consumeFreeUsage,
 }))
 
+vi.mock('@/services/face', () => ({
+  analyzeFace: mocks.analyzeFace,
+}))
+
+vi.mock('@/services/userAuth', () => ({
+  useUserAuth: () => ({ isPro: mocks.isPro }),
+}))
+
 vi.mock('@/stores/framesStore', () => ({
   useFrames: () => ({
     frames: mocks.frames,
@@ -41,10 +51,12 @@ describe('advisor workflow', () => {
   beforeEach(() => {
     mocks.frames.value = [makeFrame()]
     mocks.framesError.value = ''
+    mocks.isPro.value = false
     mocks.useApi = false
     mocks.freeUsage = { month: '2026-12', limit: 2, used: 0, remaining: 2 }
     mocks.loadPublic.mockClear()
     mocks.loadPublic.mockResolvedValue(undefined)
+    mocks.analyzeFace.mockReset()
     mocks.getFreeUsage.mockClear()
     mocks.consumeFreeUsage.mockClear()
     vi.mocked(api).mockReset()
@@ -69,6 +81,38 @@ describe('advisor workflow', () => {
     expect(advisor.face.auto).toBe(false)
     expect(advisor.complete.value).toBe(true)
     expect(advisor.progress.value).toBe(100)
+  })
+
+  it('keeps a manual face selection when automatic analysis is still running', async () => {
+    const advisor = useAdvisor()
+    mocks.useApi = true
+    let resolveAnalysis!: (result: {
+      faceShape: 'oval'
+      confidence: number
+      lowConfidence: boolean
+      ambiguous: boolean
+      runnerUp: null
+      warnings: string[]
+    }) => void
+    mocks.analyzeFace.mockImplementation(() => new Promise((resolve) => { resolveAnalysis = resolve }))
+
+    advisor.setPhoto('blob:manual-selection', {} as File)
+    await vi.waitFor(() => expect(mocks.analyzeFace).toHaveBeenCalledOnce())
+    advisor.chooseShape('kotak')
+
+    resolveAnalysis({
+      faceShape: 'oval',
+      confidence: 0.95,
+      lowConfidence: false,
+      ambiguous: false,
+      runnerUp: null,
+      warnings: [],
+    })
+    await Promise.resolve()
+
+    expect(advisor.state.faceShape).toBe('kotak')
+    expect(advisor.face.status).toBe('done')
+    expect(advisor.face.auto).toBe(false)
   })
 
   it('calculates ranked recommendations after all required preferences are set', async () => {
@@ -167,6 +211,23 @@ describe('advisor workflow', () => {
     expect(advisor.error.value).toContain('sudah habis')
     expect(mocks.loadPublic).not.toHaveBeenCalled()
     expect(mocks.consumeFreeUsage).not.toHaveBeenCalled()
+  })
+
+  it('lets PRO users consult without checking or consuming the free quota', async () => {
+    const advisor = useAdvisor()
+    advisor.useSample('oval')
+    advisor.toggleUsage('harian')
+    advisor.state.style = 'minimalis'
+    advisor.state.color = 'hitam'
+    advisor.state.budget = 0
+    mocks.isPro.value = true
+    mocks.freeUsage = { month: '2026-12', limit: 2, used: 2, remaining: 0 }
+
+    await expect(advisor.calculate()).resolves.toBe(true)
+
+    expect(mocks.getFreeUsage).not.toHaveBeenCalled()
+    expect(mocks.consumeFreeUsage).not.toHaveBeenCalled()
+    expect(advisor.results.value).toHaveLength(1)
   })
 
   it('does not consume quota when no active frames can be recommended', async () => {

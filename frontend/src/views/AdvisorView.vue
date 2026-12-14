@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -8,15 +8,24 @@ import PhotoDropzone from '@/components/advisor/PhotoDropzone.vue'
 import { SAMPLE_MODELS, useAdvisor } from '@/composables/useAdvisor'
 import { BUDGETS, COLORS, FACE_SHAPES, STYLES, USAGES } from '@/data/categories'
 import { USE_API } from '@/services/api'
+import { useUserAuth } from '@/services/userAuth'
 import { WEIGHTS } from '@/services/recommend'
 import type { PartKey, Style } from '@/types'
 
 const router = useRouter()
 const adv = useAdvisor()
+const auth = useUserAuth()
 const { state } = adv
 const busy = ref(false)
 const errorMsg = ref('')
-onMounted(() => { void adv.refreshFreeUsage() })
+onMounted(() => {
+  void auth.restore().then(() => {
+    if (!adv.isPro.value) void adv.refreshFreeUsage()
+  })
+})
+watch(adv.isPro, (isPro) => {
+  if (!isPro && auth.ready.value) void adv.refreshFreeUsage()
+})
 
 async function submit() {
   if (!adv.complete.value) return
@@ -101,7 +110,7 @@ const STYLE_IMAGES: Record<Style, string> = {
               <div class="mt-3 rounded-lg bg-white p-3">
                 <p class="caps !text-[10px]">Bentuk wajah</p>
                 <div class="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Bentuk wajah">
-                  <button v-for="s in FACE_SHAPES" :key="s.value" role="radio" :aria-checked="state.faceShape === s.value" class="chip !px-3 !py-1.5" :class="{ 'chip-on': state.faceShape === s.value }" :disabled="adv.face.status === 'analyzing'" @click="adv.chooseShape(s.value)">{{ s.label }}</button>
+                  <button v-for="s in FACE_SHAPES" :key="s.value" role="radio" :aria-checked="state.faceShape === s.value" class="chip !px-3 !py-1.5" :class="{ 'chip-on': state.faceShape === s.value }" @click="adv.chooseShape(s.value)">{{ s.label }}</button>
                 </div>
                 <template v-if="adv.face.status === 'done' && adv.face.auto">
                   <p class="mt-2 text-xs"><b>Terdeteksi otomatis:</b> {{ FACE_SHAPES.find((s) => s.value === state.faceShape)?.long }} <span class="font-mono text-muted">· keyakinan {{ Math.round(adv.face.confidence * 100) }}%</span></p>
@@ -112,7 +121,7 @@ const STYLE_IMAGES: Record<Style, string> = {
                 </template>
                 <p v-else-if="adv.face.status === 'analyzing'" class="mt-2 text-[11px] text-muted">Menganalisis bentuk wajah…</p>
                 <p v-else-if="adv.face.status === 'unavailable'" class="mt-2 text-[11px] leading-snug text-brown-dark">{{ adv.face.message }}</p>
-                <p v-else class="mt-2 text-[11px] leading-snug text-muted">{{ USE_API ? 'Bentuk wajah terisi otomatis setelah foto dianalisis. Kamu bisa mengoreksinya di sini.' : 'Analisis otomatis tersedia saat terhubung ke backend. Pilih bentuk wajah yang paling mirip dengan Anda.' }}</p>
+                <p v-else class="mt-2 text-[11px] leading-snug text-muted">{{ USE_API ? 'Unggah foto untuk deteksi otomatis atau pilih bentuk wajah secara manual.' : 'Analisis otomatis tersedia saat terhubung ke backend. Pilih bentuk wajah yang paling mirip dengan Anda.' }}</p>
               </div>
             </div>
           </div>
@@ -190,11 +199,11 @@ const STYLE_IMAGES: Record<Style, string> = {
           <dl class="mt-4 space-y-3 text-sm">
             <div v-for="r in adv.profile.value" :key="r.k" class="flex justify-between gap-4"><dt class="caps !text-[10px]">{{ r.k }}:</dt><dd class="text-right font-medium">{{ r.v }}</dd></div>
           </dl>
-          <p v-if="adv.freeUsage.value" class="mt-5 rounded-lg bg-sand px-3 py-2.5 text-xs" role="status">Free: <b>{{ adv.freeUsage.value.used }}/{{ adv.freeUsage.value.limit }} konsultasi</b> bulan ini · tersisa {{ adv.freeUsage.value.remaining }}</p>
-          <p v-if="adv.freeUsage.value && adv.freeUsage.value.remaining === 0" class="mt-2 text-center text-xs text-brown-dark">Kuota habis. Anda bisa berkonsultasi lagi bulan depan.</p>
-          <p v-else-if="adv.freeUsageLoading.value" class="mt-5 text-center text-xs text-muted" role="status">Memeriksa kuota konsultasi…</p>
-          <p v-if="adv.freeUsageError.value" class="mt-2 text-center text-xs text-danger" role="alert">{{ adv.freeUsageError.value }}</p>
-          <BaseButton block size="lg" class="mt-3" :disabled="!adv.complete.value || busy || adv.freeUsageLoading.value || !adv.freeUsage.value || adv.freeUsage.value.remaining === 0" @click="submit">{{ busy ? 'Menghitung…' : adv.freeUsageLoading.value || !adv.freeUsage.value ? 'Memeriksa kuota…' : adv.freeUsage.value.remaining === 0 ? 'Kuota bulan ini habis' : 'Hitung Rekomendasi Frame' }} <AppIcon v-if="!busy && adv.freeUsage.value?.remaining" name="arrow-right" :size="16" /></BaseButton>
+          <p v-if="!adv.isPro.value && adv.freeUsage.value" class="mt-5 rounded-lg bg-sand px-3 py-2.5 text-xs" role="status">Free: <b>{{ adv.freeUsage.value.used }}/{{ adv.freeUsage.value.limit }} konsultasi</b> bulan ini · tersisa {{ adv.freeUsage.value.remaining }}</p>
+          <p v-if="!adv.isPro.value && adv.freeUsage.value && adv.freeUsage.value.remaining === 0" class="mt-2 text-center text-xs text-brown-dark">Kuota habis. Anda bisa berkonsultasi lagi bulan depan.</p>
+          <p v-else-if="!adv.isPro.value && adv.freeUsageLoading.value" class="mt-5 text-center text-xs text-muted" role="status">Memeriksa kuota konsultasi…</p>
+          <p v-if="!adv.isPro.value && adv.freeUsageError.value" class="mt-2 text-center text-xs text-danger" role="alert">{{ adv.freeUsageError.value }}</p>
+          <BaseButton block size="lg" class="mt-3" :disabled="!adv.complete.value || busy || (!adv.isPro.value && (adv.freeUsageLoading.value || !adv.freeUsage.value || adv.freeUsage.value.remaining === 0))" @click="submit">{{ busy ? 'Menghitung…' : !adv.isPro.value && (adv.freeUsageLoading.value || !adv.freeUsage.value) ? 'Memeriksa kuota…' : !adv.isPro.value && adv.freeUsage.value?.remaining === 0 ? 'Kuota bulan ini habis' : 'Hitung Rekomendasi Frame' }} <AppIcon v-if="!busy" name="arrow-right" :size="16" /></BaseButton>
           <p class="mt-2 text-center text-[10px] uppercase tracking-wider text-muted">{{ adv.complete.value ? 'Rekomendasi dihitung dari katalog aktif terbaru' : 'Lengkapi foto dan semua preferensi' }}</p>
           <p v-if="errorMsg" class="mt-3 text-center text-sm text-danger" role="alert">{{ errorMsg }}</p>
         </section>

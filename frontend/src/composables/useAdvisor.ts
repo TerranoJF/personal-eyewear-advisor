@@ -4,6 +4,7 @@ import { ApiError, USE_API, api } from '@/services/api'
 import { analyzeFace } from '@/services/face'
 import { consumeFreeUsage, getFreeUsage, type FreeUsage } from '@/services/freeUsage'
 import { recommend } from '@/services/recommend'
+import { useUserAuth } from '@/services/userAuth'
 import { useFrames } from '@/stores/framesStore'
 import type { ColorKey, FaceShape, Preferences, Recommendation, Style, Usage } from '@/types'
 
@@ -43,6 +44,7 @@ let analysisToken = 0 // mengabaikan hasil analisis lama bila foto sudah diganti
 
 export function useAdvisor() {
   const { frames, loadPublic, error: framesError } = useFrames()
+  const { isPro } = useUserAuth()
 
   const previewSrc = computed(() => state.photo ?? state.sample)
   const hasPhoto = computed(() => !!previewSrc.value)
@@ -116,7 +118,11 @@ export function useAdvisor() {
   }
   function reanalyze() { if (lastFile) void analyze(lastFile) }
   /** Koreksi manual oleh pengguna (menimpa hasil otomatis). */
-  function chooseShape(s: FaceShape) { state.faceShape = s; face.auto = false }
+  function chooseShape(s: FaceShape) {
+    analysisToken++
+    state.faceShape = s
+    Object.assign(face, { status: 'done', auto: false, confidence: 0, low: false, ambiguous: false, runnerUp: null, warnings: [], message: '' })
+  }
   function useSample(key: string) {
     const m = SAMPLE_MODELS.find((s) => s.key === key)
     if (!m) return
@@ -143,25 +149,29 @@ export function useAdvisor() {
   async function calculate() {
     if (!complete.value) return false
     error.value = ''
-    if (!await refreshFreeUsage()) {
-      error.value = freeUsageError.value
-      return false
-    }
-    if (!freeUsage.value?.remaining) {
-      error.value = 'Kuota 2 konsultasi gratis bulan ini sudah habis.'
-      return false
+    if (!isPro.value) {
+      if (!await refreshFreeUsage()) {
+        error.value = freeUsageError.value
+        return false
+      }
+      if (!freeUsage.value?.remaining) {
+        error.value = 'Kuota 2 konsultasi gratis bulan ini sudah habis.'
+        return false
+      }
     }
     await loadPublic() // pastikan katalog aktif terbaru sudah dimuat
     if (framesError.value) { error.value = framesError.value; return false }
     const nextPrefs: Preferences = { faceShape: state.faceShape!, usages: [...state.usages], style: state.style!, color: state.color!, budget: state.budget! }
     const nextResults = recommend(frames.value, nextPrefs)
     if (!nextResults.length) { error.value = 'Belum ada frame aktif untuk dibuatkan rekomendasi.'; return false }
-    try {
-      freeUsage.value = await consumeFreeUsage()
-    } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Kuota konsultasi tidak dapat diperbarui.'
-      await refreshFreeUsage()
-      return false
+    if (!isPro.value) {
+      try {
+        freeUsage.value = await consumeFreeUsage()
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'Kuota konsultasi tidak dapat diperbarui.'
+        await refreshFreeUsage()
+        return false
+      }
     }
     prefs.value = nextPrefs
     results.value = nextResults
@@ -171,7 +181,7 @@ export function useAdvisor() {
   }
   function reset() { clearPhoto(); state.usages = []; state.style = null; state.color = null; state.budget = null; results.value = []; prefs.value = null; sessionId.value = ''; serverSessionId = '' }
 
-  return { state, face, results, prefs, sessionId, error, freeUsage, freeUsageLoading, freeUsageError, refreshFreeUsage, syncSession, previewSrc, hasPhoto, photoDone, prefsDone, complete, progress, stepsDone, profile, setPhoto, reanalyze, chooseShape, useSample, clearPhoto, toggleUsage, calculate, reset }
+  return { state, face, results, prefs, sessionId, error, freeUsage, freeUsageLoading, freeUsageError, isPro, refreshFreeUsage, syncSession, previewSrc, hasPhoto, photoDone, prefsDone, complete, progress, stepsDone, profile, setPhoto, reanalyze, chooseShape, useSample, clearPhoto, toggleUsage, calculate, reset }
 }
 
 import { STYLES } from '@/data/categories'

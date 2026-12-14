@@ -241,7 +241,7 @@ const print = () => { if (isPro.value) window.print() }
             <p class="mt-2 max-w-xl text-sm text-muted">Coba kombinasi gaya dan dapatkan rekomendasi tambahan. Fitur ini terkunci untuk akun Free.</p>
           </div>
         </div>
-        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Upgrade PRO segera hadir</span>
+        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Daftar & Upgrade ke PRO</span>
       </section>
 
       <section v-if="isPro" class="no-print panel mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
@@ -257,7 +257,7 @@ const print = () => { if (isPro.value) window.print() }
             <p class="mt-2 max-w-xl text-sm text-muted">Simpan laporan rekomendasi, rincian skor, spesifikasi, dan alternatif sebagai PDF. Fitur ini tersedia untuk akun PRO.</p>
           </div>
         </div>
-        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Upgrade PRO segera hadir</span>
+        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Daftar & Upgrade ke PRO</span>
       </section>
     </div>
   </div>
