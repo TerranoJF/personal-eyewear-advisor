@@ -4,7 +4,8 @@ import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { USE_API } from '@/services/api'
+import { ApiError, USE_API } from '@/services/api'
+import { beginProCheckout, syncProCheckout } from '@/services/payment'
 import { useUserAuth } from '@/services/userAuth'
 
 const open = ref(false)
@@ -13,12 +14,17 @@ const accountOpen = ref(false)
 const googleButton = ref<HTMLDivElement | null>(null)
 const auth = useUserAuth()
 const { user, loading, error, isPro } = auth
+const checkoutLoading = ref(false)
+const statusChecking = ref(false)
+const checkoutMessage = ref('')
+const pendingOrderId = ref('')
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? ''
 let lastScrollY = 0
 let googleScriptPromise: Promise<void> | null = null
 let googleButtonLoading = false
 let googleInitialized = false
 let googleButtonRendered = false
+let paymentPollGeneration = 0
 const links = [
   { to: '/', label: 'Beranda', exact: true },
   { to: '/frames', label: 'Katalog Frame' },
@@ -86,7 +92,92 @@ function formatPremiumUntil(value: string | null): string {
 function logoutUser() {
   auth.logout()
   googleButtonRendered = false
+  checkoutMessage.value = ''
+  pendingOrderId.value = ''
+  statusChecking.value = false
+  paymentPollGeneration += 1
   accountOpen.value = false
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms))
+}
+
+async function pollPaymentStatus(orderId: string, token: string, attempts: number, interval: number, generation: number) {
+  statusChecking.value = true
+  try {
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      if (generation !== paymentPollGeneration || auth.token.value !== token) return
+      try {
+        const status = await syncProCheckout(orderId, token)
+        if (status === 'paid') {
+          await auth.restore()
+          if (isPro.value) {
+            checkoutMessage.value = 'Pembayaran berhasil. Akun PRO aktif selama 30 hari.'
+            pendingOrderId.value = ''
+            return
+          }
+        } else if (status !== 'pending') {
+          checkoutMessage.value = `Status pembayaran: ${status}. Akun PRO belum aktif.`
+          pendingOrderId.value = ''
+          return
+        }
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          auth.logout()
+          checkoutMessage.value = 'Sesi akun berakhir. Silakan masuk kembali.'
+          return
+        }
+        if (!(e instanceof ApiError) || ![0, 502, 503].includes(e.status)) {
+          error.value = e instanceof Error ? e.message : 'Status pembayaran tidak dapat diperiksa.'
+          return
+        }
+      }
+      await wait(interval)
+    }
+    checkoutMessage.value = 'Pembayaran masih menunggu konfirmasi. Periksa kembali statusnya setelah pembayaran selesai.'
+  } finally {
+    if (generation === paymentPollGeneration) statusChecking.value = false
+  }
+}
+
+function retryPaymentStatus() {
+  const token = auth.token.value
+  if (!token || !pendingOrderId.value || statusChecking.value) return
+  const generation = ++paymentPollGeneration
+  void pollPaymentStatus(pendingOrderId.value, token, 15, 2000, generation)
+}
+
+async function upgradeToPro() {
+  const token = auth.token.value
+  if (!token || checkoutLoading.value) return
+  const generation = ++paymentPollGeneration
+  checkoutLoading.value = true
+  checkoutMessage.value = ''
+  error.value = ''
+  pendingOrderId.value = ''
+  try {
+    const checkout = await beginProCheckout(token)
+    if (checkout.status === 'closed') {
+      checkoutMessage.value = 'Jendela pembayaran ditutup. Akun belum berubah.'
+      return
+    }
+    if (checkout.status === 'pending') {
+      pendingOrderId.value = checkout.orderId
+      checkoutMessage.value = 'Pembayaran menunggu diselesaikan. Status akan diperiksa otomatis.'
+      void pollPaymentStatus(checkout.orderId, token, 60, 5000, generation)
+      return
+    }
+
+    checkoutMessage.value = 'Pembayaran diterima. Memverifikasi dan mengaktifkan PRO…'
+    pendingOrderId.value = checkout.orderId
+    await pollPaymentStatus(checkout.orderId, token, 15, 2000, generation)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) auth.logout()
+    error.value = e instanceof Error ? e.message : 'Pembayaran tidak dapat dimulai.'
+  } finally {
+    checkoutLoading.value = false
+  }
 }
 
 watch(accountOpen, (isOpen) => {
@@ -174,7 +265,13 @@ onBeforeUnmount(() => {
               <p v-if="isPro" class="text-xs text-muted">Aktif sampai {{ formatPremiumUntil(user.premium_until) }}</p>
               <p v-else class="text-xs text-muted">Akses Premium belum tersedia.</p>
             </div>
-            <button v-if="!isPro" class="mt-3 w-full rounded-lg border border-line px-3 py-2.5 text-sm text-muted" disabled>Upgrade ke PRO · segera hadir</button>
+            <div v-if="!isPro" class="mt-3 rounded-lg border border-line p-3">
+              <p class="font-semibold">PRO · Rp25.000 / 30 hari</p>
+              <p class="mt-1 text-xs text-muted">Pembayaran aman melalui Midtrans Sandbox.</p>
+              <button class="mt-3 w-full rounded-lg bg-ink px-3 py-2.5 text-sm font-medium text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60" :disabled="checkoutLoading" @click="upgradeToPro">
+                {{ checkoutLoading ? 'Memproses pembayaran…' : 'Upgrade ke PRO' }}
+              </button>
+            </div>
             <button class="mt-3 w-full rounded-lg bg-ink px-3 py-2.5 text-sm font-medium text-white hover:bg-ink/90" @click="logoutUser">Logout</button>
           </template>
           <template v-else>
@@ -183,15 +280,21 @@ onBeforeUnmount(() => {
             <div class="mt-4 rounded-lg bg-sand p-3">
               <p class="caps !text-[10px]">Status akun</p>
               <p class="mt-1 font-display text-2xl">FREE</p>
-              <p class="text-xs text-muted">Masuk dengan Google untuk menyimpan akun Anda.</p>
+              <p class="text-xs text-muted">Masuk dengan Google untuk menyimpan akun dan membeli PRO.</p>
             </div>
-            <button class="mt-3 w-full rounded-lg border border-line px-3 py-2.5 text-sm text-muted" disabled>Upgrade ke PRO · segera hadir</button>
+            <div class="mt-3 rounded-lg border border-line p-3">
+              <p class="font-semibold">PRO · Rp25.000 / 30 hari</p>
+              <p class="mt-1 text-xs text-muted">Masuk dengan Google untuk melanjutkan pembayaran.</p>
+            </div>
             <div ref="googleButton" class="mt-4 flex min-h-10 justify-center" />
             <p v-if="!USE_API" class="mt-3 text-xs text-brown-dark">Login Google membutuhkan backend aktif.</p>
             <p v-else-if="!googleClientId" class="mt-3 text-xs text-brown-dark">Login Google belum dikonfigurasi. Atur VITE_GOOGLE_CLIENT_ID di frontend.</p>
-            <p v-if="error" class="mt-3 text-xs text-danger" role="alert">{{ error }}</p>
           </template>
           <p v-if="loading" class="mt-3 text-center text-xs text-muted" role="status">Memproses akun…</p>
+          <p v-if="checkoutMessage" class="mt-3 rounded-lg bg-sand px-3 py-2 text-xs" role="status">{{ checkoutMessage }}</p>
+          <button v-if="pendingOrderId && !statusChecking" class="mt-2 w-full text-center text-xs font-semibold text-brown hover:underline" @click="retryPaymentStatus">Periksa status pembayaran</button>
+          <p v-else-if="statusChecking" class="mt-2 text-center text-xs text-muted" role="status">Memeriksa status pembayaran…</p>
+          <p v-if="error" class="mt-3 text-xs text-danger" role="alert">{{ error }}</p>
         </section>
       </div>
 

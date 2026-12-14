@@ -9,7 +9,8 @@ Dokumentasi ini khusus untuk layanan backend. Backend menggunakan FastAPI, SQLAl
 | Health check, kategori, katalog dan detail produk | Tersedia |
 | Login admin dengan JWT | Tersedia |
 | Login/pendaftaran pengguna melalui Google | Tersedia setelah `GOOGLE_CLIENT_ID` dikonfigurasi; akun baru otomatis berstatus Free |
-| Status masa aktif PRO | Field akun disiapkan; masa premium hanya aktif sampai `premium_until`. Pembayaran belum diimplementasikan |
+| Midtrans Snap Sandbox | Checkout PRO Rp25.000 / 30 hari; PRO aktif setelah backend memverifikasi status Midtrans |
+| Status masa aktif PRO | Masa premium disimpan sampai `premium_until` dan dapat diperpanjang dengan transaksi baru |
 | CRUD produk, perubahan status, dan unggah/hapus foto produk | Tersedia |
 | Sesi advisor dan penyimpanan preferensi | Tersedia |
 | Kuota konsultasi Free | 2 konsultasi per bulan per ID anonim browser; backend menyimpan penghitung dan membatasi laju permintaan per IP |
@@ -84,6 +85,7 @@ Salin `.env.example` ke `.env` untuk pengembangan lokal. Untuk deployment, gunak
 | `JWT_SECRET` | Kunci penandatangan JWT. Wajib diganti dengan nilai acak kuat. |
 | `JWT_EXPIRE_MINUTES` | Lama berlaku token JWT admin dan akun pengguna dalam menit. |
 | `GOOGLE_CLIENT_ID` | OAuth Web Client ID untuk memverifikasi Google ID token; sama dengan `VITE_GOOGLE_CLIENT_ID` di frontend. |
+| `MIDTRANS_SERVER_KEY` | Server Key **Sandbox** untuk membuat Snap token dan memverifikasi status transaksi. Jangan taruh di frontend atau Git. |
 | `ADMIN_EMAIL` | Email akun admin awal. |
 | `ADMIN_PASSWORD` | Password akun admin awal. Wajib diganti. Akun dibuat hanya jika email tersebut belum ada di database. |
 | `CORS_ORIGINS` | Daftar origin frontend yang diizinkan, dipisahkan koma tanpa slash akhir. Contoh: `http://localhost:5173`. |
@@ -110,6 +112,9 @@ Endpoint publik:
 | `PUT` | `/api/sessions/{id}/preferences` | Menyimpan preferensi sesi |
 | `POST` | `/api/auth/google` | Memverifikasi Google ID token, membuat akun pertama kali, lalu mengembalikan JWT aplikasi |
 | `GET` | `/api/auth/me` | Mengambil profil dan status Free/PRO untuk JWT pengguna |
+| `POST` | `/api/payments/midtrans/checkout` | Membuat order unik dan Snap token untuk akun yang sedang login |
+| `POST` | `/api/payments/midtrans/notification` | Memverifikasi signature notifikasi dan status terbaru dari Midtrans sebelum mengaktifkan PRO |
+| `POST` | `/api/payments/midtrans/orders/{order_id}/sync` | Memeriksa status order milik user yang login; dipakai frontend setelah Snap selesai |
 | `GET` | `/api/free-usage?visitor_id=<uuid>` | Membaca kuota Free bulanan untuk ID anonim browser |
 | `POST` | `/api/free-usage/consume` | Menggunakan satu konsultasi setelah rekomendasi berhasil dihitung; menolak setelah kuota habis |
 | `GET` | `/api/face/status` | Status analisis wajah; periksa `available` pada JSON, bukan hanya HTTP 200 |
@@ -219,10 +224,11 @@ fly secrets set `
   UPLOAD_DIR="/data/uploads" `
   FACE_PRELOAD="false" `
   GOOGLE_CLIENT_ID="CLIENT_ID_DARI_GOOGLE_CLOUD" `
+  MIDTRANS_SERVER_KEY="SB-Mid-server-KEY_DARI_MAP_SANDBOX" `
   ADMIN_EMAIL="admin@eyeframe.id" `
   JWT_SECRET="GANTI_DENGAN_SECRET_ACAK_PANJANG" `
   ADMIN_PASSWORD="GANTI_DENGAN_PASSWORD_KUAT" `
-  CORS_ORIGINS="https://personal-eyewear-advisor.netlify.app"
+  CORS_ORIGINS="http://localhost:5173"
 ```
 
 Volume `data` dipasang di `/data` oleh `fly.toml`. Untuk deploy satu mesin:
@@ -246,7 +252,13 @@ Invoke-RestMethod https://backend-personal-eyewear-advisory.fly.dev/api/face/sta
 
 Health check yang mengembalikan `{"status":"ok"}` memastikan API merespons. Endpoint status wajah mengembalikan HTTP 200 meskipun model tidak tersedia; hasilnya harus diperiksa pada `available` dan `reason`. Pemanggilan status dapat memuat model dan melakukan unduhan bobot pertama kali.
 
-Jika frontend menggunakan domain berbeda, perbarui `CORS_ORIGINS` dengan origin Netlify yang tepat. `VITE_API_BASE_URL` adalah konfigurasi frontend dan harus diarahkan ke URL backend Fly.
+Untuk testing dengan frontend lokal, izinkan origin Vite melalui `CORS_ORIGINS` (default `http://localhost:5173`). Perbarui nilai Fly jika origin berbeda:
+
+```powershell
+fly secrets set CORS_ORIGINS="http://localhost:5173" -a backend-personal-eyewear-advisory
+```
+
+Jika frontend di-deploy ke domain lain, cantumkan juga origin tersebut dengan pemisah koma. `VITE_API_BASE_URL` adalah konfigurasi frontend dan harus diarahkan ke URL backend Fly.
 
 ## Pengujian
 
@@ -266,7 +278,11 @@ Untuk test dan build frontend, lihat [README frontend](../frontend/README.md).
 - Akun pengguna baru dibuat otomatis dari Google ID token terverifikasi; data profil minimum (ID Google, nama, email, foto profil) disimpan di database. Tabel baru dibuat saat startup; tidak perlu reset database.
 - Atur `GOOGLE_CLIENT_ID` di Fly dan `VITE_GOOGLE_CLIENT_ID` di frontend. Daftarkan origin lokal dan production di Google Cloud Console → OAuth Client ID → Authorized JavaScript origins. Client ID boleh publik; jangan pernah memasukkan client secret ke variabel `VITE_`.
 - Sesi user memakai JWT di `sessionStorage`; logout menghapus token dari browser. Token yang sudah disalin tetap berlaku sampai kedaluwarsa sesuai `JWT_EXPIRE_MINUTES`.
-- Akun baru berstatus Free. Status PRO diturunkan dari waktu `premium_until`; aktivasi pembayaran dan perpanjangan belum tersedia. Tombol upgrade frontend masih placeholder.
+- Akun baru berstatus Free. Status PRO diturunkan dari waktu `premium_until`; pembayaran sandbox dapat mengaktifkan masa 30 hari dan memperpanjang masa aktif yang masih berjalan.
+- Paket sandbox saat ini ditetapkan di backend seharga Rp25.000 untuk 30 hari. Set `MIDTRANS_SERVER_KEY` di Fly dan `VITE_MIDTRANS_CLIENT_KEY` di `frontend/.env` menggunakan **Sandbox API keys**. Server Key hanya backend; Client Key boleh digunakan frontend.
+- Di Midtrans MAP Sandbox → Settings → Configuration, atur **Payment Notification URL** menjadi `https://backend-personal-eyewear-advisory.fly.dev/api/payments/midtrans/notification`. Karena backend Fly dapat diakses melalui HTTPS, webhook tetap diterima saat frontend berjalan lokal dan tidak memerlukan tunnel.
+- Popup Snap hanya memberi pengalaman UI. Backend mengaktifkan PRO setelah signature notifikasi tervalidasi, memeriksa status melalui Get Status API, serta mencocokkan order dan nominal. Endpoint sync login membantu status muncul langsung setelah callback; jika gateway masih pending, frontend mencoba ulang sampai 30 detik.
+- Order ID dibuat unik server-side. Notifikasi idempotent: event berulang tidak menambah masa PRO berkali-kali. Masa 30 hari baru ditambahkan setelah pembayaran terkonfirmasi; jika PRO masih aktif, masa baru ditambahkan setelah expiry yang ada.
 - Penguncian penyesuaian preferensi saat ini diterapkan di UI; mesin rekomendasi masih berjalan di frontend. Sebelum pembayaran nyata, pindahkan pemeriksaan paket dan kalkulasi ke backend agar penguncian tidak dapat dilewati dengan memodifikasi browser.
 - Jika log menunjukkan `Out of memory: Killed process`, ukuran RAM mesin tidak cukup. Percobaan 512 MB pernah OOM; konfigurasi saat ini 1 GB. Pertimbangkan 2 GB jika OOM berulang dan cek biaya sebelum mengubah ukuran.
 - Jika log menunjukkan `libGL.so.1` hilang, deploy image yang dibangun dari Dockerfile terbaru; image tersebut memasang `libgl1` dan library OpenCV runtime.

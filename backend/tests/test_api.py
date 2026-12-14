@@ -1,5 +1,6 @@
 """Tes API. Jalankan dari folder backend:  pip install -r requirements-dev.txt  lalu  pytest"""
 import io
+import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -204,6 +205,191 @@ def test_login_google_memerlukan_client_id_backend(client, monkeypatch):
     monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
     response = client.post("/api/auth/google", json={"credential": "google-id-token"})
     assert response.status_code == 503
+
+
+def _login_google_user(client, monkeypatch, subject="sandbox-user"):
+    from app.routers import auth as auth_router
+
+    monkeypatch.setattr(auth_router, "_verify_google_credential", lambda _: {
+        "sub": subject,
+        "email": f"{subject}@example.com",
+        "email_verified": True,
+        "name": "Sandbox User",
+    })
+    response = client.post("/api/auth/google", json={"credential": "test-token"})
+    assert response.status_code == 200
+    return response.json(), {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def _payment_notification(order_id, server_key, gross_amount="25000.00"):
+    status_code = "200"
+    signature = hashlib.sha512(f"{order_id}{status_code}{gross_amount}{server_key}".encode()).hexdigest()
+    return {
+        "order_id": order_id,
+        "status_code": status_code,
+        "gross_amount": gross_amount,
+        "signature_key": signature,
+    }
+
+
+def test_midtrans_checkout_membuat_order_unik_dan_harga_server(client, monkeypatch):
+    from app.routers import payments
+
+    monkeypatch.setenv("MIDTRANS_SERVER_KEY", "SB-Mid-server-test")
+    response_body = {"token": "snap-token-test"}
+    requests = []
+
+    def fake_request(method, url, **kwargs):
+        requests.append((method, url, kwargs))
+        return SimpleNamespace(status_code=201, json=lambda: response_body)
+
+    monkeypatch.setattr(payments.httpx, "request", fake_request)
+    _, headers = _login_google_user(client, monkeypatch)
+
+    first = client.post("/api/payments/midtrans/checkout", headers=headers)
+    second = client.post("/api/payments/midtrans/checkout", headers=headers)
+    assert first.status_code == second.status_code == 200
+    assert first.json()["amount"] == 25_000
+    assert first.json()["duration_days"] == 30
+    assert first.json()["snap_token"] == "snap-token-test"
+    assert first.json()["order_id"] != second.json()["order_id"]
+    assert all(request[0] == "POST" and request[1] == payments.MIDTRANS_SNAP_URL for request in requests)
+    assert all(request[2]["json"]["transaction_details"]["gross_amount"] == 25_000 for request in requests)
+
+
+def test_midtrans_checkout_menolak_server_key_kosong(client, monkeypatch):
+    monkeypatch.delenv("MIDTRANS_SERVER_KEY", raising=False)
+    _, headers = _login_google_user(client, monkeypatch, "no-key-user")
+    response = client.post("/api/payments/midtrans/checkout", headers=headers)
+    assert response.status_code == 503
+
+
+def test_midtrans_webhook_memverifikasi_status_dan_idempotent(client, monkeypatch):
+    from app.db import SessionLocal
+    from app.models import PaymentOrder, UserAccount
+    from app.routers import payments
+
+    server_key = "SB-Mid-server-test"
+    monkeypatch.setenv("MIDTRANS_SERVER_KEY", server_key)
+    user_response, headers = _login_google_user(client, monkeypatch, "paid-user")
+    db = SessionLocal()
+    try:
+        db.add(PaymentOrder(order_id="PEA-payment-idempotent", user_id=user_response["user"]["id"], amount=25_000))
+        db.commit()
+    finally:
+        db.close()
+
+    status_payload = {
+        "order_id": "PEA-payment-idempotent",
+        "status_code": "200",
+        "gross_amount": "25000.00",
+        "currency": "IDR",
+        "transaction_status": "settlement",
+        "fraud_status": "accept",
+        "transaction_id": "midtrans-transaction-id",
+    }
+    monkeypatch.setattr(payments.httpx, "request", lambda method, url, **kwargs: SimpleNamespace(
+        status_code=200,
+        json=lambda: status_payload,
+    ))
+    notification = _payment_notification("PEA-payment-idempotent", server_key)
+
+    first = client.post("/api/payments/midtrans/notification", json=notification)
+    expiry_after_first = client.get("/api/auth/me", headers=headers).json()["premium_until"]
+    second = client.post("/api/payments/midtrans/notification", json=notification)
+    expiry_after_second = client.get("/api/auth/me", headers=headers).json()["premium_until"]
+    assert first.status_code == second.status_code == 200
+    assert first.json()["status"] == second.json()["status"] == "paid"
+    assert expiry_after_first == expiry_after_second
+
+    db = SessionLocal()
+    try:
+        order = db.query(PaymentOrder).filter_by(order_id="PEA-payment-idempotent").one()
+        user = db.get(UserAccount, user_response["user"]["id"])
+        assert order.status == "paid"
+        assert order.midtrans_transaction_id == "midtrans-transaction-id"
+        assert user.premium_until is not None
+    finally:
+        db.close()
+
+
+def test_midtrans_webhook_rejects_bad_signature_and_wrong_amount(client, monkeypatch):
+    from app.db import SessionLocal
+    from app.models import PaymentOrder
+    from app.routers import payments
+
+    server_key = "SB-Mid-server-test"
+    monkeypatch.setenv("MIDTRANS_SERVER_KEY", server_key)
+    user_response, _ = _login_google_user(client, monkeypatch, "invalid-payment-user")
+    db = SessionLocal()
+    try:
+        db.add(PaymentOrder(order_id="PEA-payment-validation", user_id=user_response["user"]["id"], amount=25_000))
+        db.commit()
+    finally:
+        db.close()
+
+    request_count = []
+    monkeypatch.setattr(payments.httpx, "request", lambda *args, **kwargs: request_count.append(args))
+    bad_signature = _payment_notification("PEA-payment-validation", server_key)
+    bad_signature["signature_key"] = "invalid"
+    assert client.post("/api/payments/midtrans/notification", json=bad_signature).status_code == 401
+    assert request_count == []
+
+    status_payload = {
+        "order_id": "PEA-payment-validation",
+        "status_code": "200",
+        "gross_amount": "100.00",
+        "currency": "IDR",
+        "transaction_status": "settlement",
+        "fraud_status": "accept",
+    }
+    monkeypatch.setattr(payments.httpx, "request", lambda *args, **kwargs: SimpleNamespace(
+        status_code=200,
+        json=lambda: status_payload,
+    ))
+    valid_signature = _payment_notification("PEA-payment-validation", server_key)
+    response = client.post("/api/payments/midtrans/notification", json=valid_signature)
+    assert response.status_code == 409
+
+
+def test_midtrans_sync_hanya_bisa_mengubah_order_milik_user(client, monkeypatch):
+    from app.db import SessionLocal
+    from app.models import PaymentOrder
+    from app.routers import payments
+
+    monkeypatch.setenv("MIDTRANS_SERVER_KEY", "SB-Mid-server-test")
+    owner, owner_headers = _login_google_user(client, monkeypatch, "sync-owner")
+    _, other_headers = _login_google_user(client, monkeypatch, "sync-other")
+    db = SessionLocal()
+    try:
+        db.add(PaymentOrder(order_id="PEA-user-owned-sync", user_id=owner["user"]["id"], amount=25_000))
+        db.commit()
+    finally:
+        db.close()
+
+    assert client.post(
+        "/api/payments/midtrans/orders/PEA-user-owned-sync/sync",
+        headers=other_headers,
+    ).status_code == 404
+
+    status_payload = {
+        "order_id": "PEA-user-owned-sync",
+        "status_code": "200",
+        "gross_amount": "25000.00",
+        "currency": "IDR",
+        "transaction_status": "pending",
+        "fraud_status": "accept",
+    }
+    monkeypatch.setattr(payments.httpx, "request", lambda *args, **kwargs: SimpleNamespace(
+        status_code=200,
+        json=lambda: status_payload,
+    ))
+    pending = client.post(
+        "/api/payments/midtrans/orders/PEA-user-owned-sync/sync",
+        headers=owner_headers,
+    )
+    assert pending.status_code == 200 and pending.json()["status"] == "pending"
+    assert client.get("/api/auth/me", headers=owner_headers).json()["plan"] == "free"
 
 
 def test_public_hanya_produk_aktif(client):

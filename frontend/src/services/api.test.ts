@@ -31,6 +31,19 @@ describe('api', () => {
     expect(dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'pea:unauthorized' }))
   })
 
+  it('does not send user authentication failures to the admin logout handler', async () => {
+    const dispatchEvent = vi.fn()
+    vi.stubGlobal('window', { dispatchEvent })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ detail: 'Token tidak valid' }),
+    }))
+
+    await expect(api('/api/auth/me', {}, 'expired-user-token')).rejects.toMatchObject({ status: 401 })
+    expect(dispatchEvent).not.toHaveBeenCalled()
+  })
+
   it('returns undefined for successful 204 responses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 204 }))
 

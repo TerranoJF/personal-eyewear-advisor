@@ -208,6 +208,13 @@ class GoogleLoginOut(BaseModel):
     user: UserAccountOut
 
 
+class PaymentCheckoutOut(BaseModel):
+    order_id: str
+    snap_token: str
+    amount: int
+    duration_days: int
+
+
 class PreferencesIn(BaseModel):
     """Preferensi advisor yang disimpan pada advisor_session (UC-02)."""
     face_shape: FaceShapeKey
