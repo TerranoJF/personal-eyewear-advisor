@@ -24,5 +24,236 @@
   * { animation: none !important; transition: none !important; }
 }
 @media print {
-  header, footer, .no-print { display: none !important; }
+  #app > div > header, #app > div > footer, .no-print { display: none !important; }
+
+  @page {
+    size: A4;
+    margin: 14mm 15mm;
+  }
+
+  html, body, #app {
+    min-width: 0 !important;
+    background: #fff !important;
+  }
+
+  body {
+    color: #24231f !important;
+    font: 10pt/1.45 Arial, sans-serif !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .results-page > :not(.print-report) {
+    display: none !important;
+  }
+
+  .print-report {
+    display: block !important;
+    color: #24231f;
+  }
+
+  .print-masthead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 2px solid #302d27;
+    padding-bottom: 0.8rem;
+  }
+
+  .print-brand, .print-label, .print-kicker {
+    margin: 0;
+    color: #75634c;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .print-subtitle, .print-meta p {
+    margin: 0.2rem 0 0;
+    color: #68645c;
+    font-size: 9pt;
+  }
+
+  .print-meta {
+    text-align: right;
+  }
+
+  .print-profile {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin: 1rem 0 1.2rem;
+    border: 1px solid #dedbd4;
+    border-radius: 8px;
+    padding: 0.8rem;
+  }
+
+  .print-profile > div {
+    display: grid;
+    align-content: start;
+    gap: 0.2rem;
+  }
+
+  .print-profile strong, .print-specs strong {
+    font-size: 9pt;
+  }
+
+  .print-section {
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+
+  .print-feature {
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+
+  .print-image-wrap {
+    display: grid;
+    min-height: 3.2cm;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid #dedbd4;
+    border-radius: 8px;
+    background: #f5f2eb !important;
+  }
+
+  .print-frame-image {
+    display: block;
+    width: 100%;
+    height: 3.2cm;
+    object-fit: contain;
+  }
+
+  .print-frame-art {
+    width: 85%;
+  }
+
+  .print-frame-name {
+    margin: 0.15rem 0;
+    font-family: Georgia, serif;
+    font-size: 23pt;
+    line-height: 1.1;
+  }
+
+  .print-material {
+    margin: 0.2rem 0;
+    color: #68645c;
+    font-size: 9pt;
+  }
+
+  .print-price {
+    margin: 0.4rem 0;
+    font-size: 15pt;
+    font-weight: 700;
+  }
+
+  .print-score {
+    display: inline-block;
+    margin: 0;
+    border-radius: 4px;
+    background: #e7eee6 !important;
+    padding: 0.25rem 0.5rem;
+    color: #38513e;
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
+  .print-specs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+  }
+
+  .print-specs p {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    border: 1px solid #dedbd4;
+    border-radius: 5px;
+    padding: 0.45rem;
+  }
+
+  .print-specs span, .print-score-card p, .print-alternative span {
+    color: #68645c;
+    font-size: 8.5pt;
+  }
+
+  .print-heading {
+    margin: 0 0 0.4rem;
+    border-bottom: 1px solid #dedbd4;
+    padding-bottom: 0.25rem;
+    font-family: Georgia, serif;
+    font-size: 14pt;
+  }
+
+  .print-reasons {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 9pt;
+  }
+
+  .print-score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .print-score-card {
+    break-inside: avoid;
+    border: 1px solid #dedbd4;
+    border-radius: 5px;
+    padding: 0.5rem;
+  }
+
+  .print-score-card-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 9pt;
+  }
+
+  .print-score-card p {
+    margin: 0.25rem 0 0;
+  }
+
+  .print-alternatives {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .print-alternative {
+    display: grid;
+    gap: 0.2rem;
+    break-inside: avoid;
+    border: 1px solid #dedbd4;
+    border-radius: 5px;
+    padding: 0.5rem;
+    font-size: 9pt;
+  }
+
+  .print-alternative .print-label {
+    font-size: 7pt;
+  }
+
+  .print-footer {
+    margin-top: 1.2rem;
+    border-top: 1px solid #dedbd4;
+    padding-top: 0.45rem;
+    color: #68645c;
+    font-size: 8pt;
+  }
+}
+
+.print-report {
+  display: none;
 }

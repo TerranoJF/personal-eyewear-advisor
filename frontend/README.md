@@ -64,7 +64,7 @@ npm run build
 |---|---|
 | `/` | Beranda dan produk pilihan |
 | `/advisor` | Foto atau contoh wajah dan preferensi rekomendasi |
-| `/advisor/hasil` | Hasil rekomendasi dan rincian skor; penyesuaian preferensi hanya untuk PRO |
+| `/advisor/hasil` | Hasil rekomendasi dan rincian skor; PDF laporan tersedia untuk semua user, penyesuaian preferensi hanya untuk PRO |
 | `/frames` | Katalog, pencarian, filter, dan pengurutan |
 | `/frames/:id` | Detail frame |
 | `/admin/login` | Login admin |
@@ -84,6 +84,8 @@ Panel akun Free/PRO ada di kanan atas navigasi. Login dan pendaftaran pengguna m
 - `src/services/face.ts` mengirim foto ke endpoint analisis wajah backend.
 - `src/services/recommend.ts` menghitung peringkat rekomendasi di frontend.
 - `src/services/frameApi.ts` menyesuaikan nama field frontend dan backend.
+
+Laporan PDF dibuat melalui dialog cetak browser. Laporan berformat A4, berisi profil preferensi, frame pilihan, alasan rekomendasi, rincian skor, dan hingga tiga alternatif. Fitur ekspor ini tetap tersedia untuk akun Free.
 
 Bobot skor saat ini: bentuk wajah 30%, gaya 25%, penggunaan 20%, anggaran 15%, dan warna 10%. Perhitungan deterministik serta ranking dijalankan di frontend; backend menyediakan katalog produk dan analisis wajah.
 

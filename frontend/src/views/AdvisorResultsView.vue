@@ -3,9 +3,10 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import GlassesArt from '@/components/product/GlassesArt.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import { useAdvisor } from '@/composables/useAdvisor'
-import { BUDGETS, COLORS, STYLES, USAGES, colorHex, joinLabels, labelOf } from '@/data/categories'
+import { BUDGETS, COLORS, FACE_SHAPES, STYLES, USAGES, colorHex, joinLabels, labelOf } from '@/data/categories'
 import { mainImage, rupiah } from '@/data/format'
 import { partDetails, recommend } from '@/services/recommend'
 import { useUserAuth } from '@/services/userAuth'
@@ -24,6 +25,9 @@ const sel = ref(0)
 const top = computed(() => results.value[sel.value])
 const alts = computed(() => results.value.slice(1, 5))
 const details = computed(() => (top.value && prefs.value ? partDetails(top.value, prefs.value) : []))
+const printAlternatives = computed(() => results.value.filter((_, index) => index !== sel.value).slice(0, 3))
+const reportColor = computed(() => prefs.value ? COLORS.find((color) => color.value === prefs.value!.color)?.advisorLabel ?? '' : '')
+const reportDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())
 
 // Eksplorasi skenario (UC-04): ubah preferensi tanpa unggah ulang foto
 const draft = ref<Omit<Preferences, 'faceShape'>>({ usages: [...(prefs.value?.usages ?? [])], style: prefs.value?.style ?? 'minimalis', color: prefs.value?.color ?? 'emas', budget: prefs.value?.budget ?? 0 })
@@ -47,7 +51,100 @@ const print = () => window.print()
 </script>
 
 <template>
-  <div v-if="top && prefs">
+  <div v-if="top && prefs" class="results-page">
+    <article class="print-report" aria-label="Laporan rekomendasi kacamata">
+      <header class="print-masthead">
+        <div>
+          <p class="print-brand">PERSONAL EYEWEAR ADVISOR</p>
+          <p class="print-subtitle">Laporan konsultasi dan rekomendasi frame</p>
+        </div>
+        <div class="print-meta">
+          <p>{{ reportDate }}</p>
+          <p>Sesi {{ sessionId }}</p>
+        </div>
+      </header>
+
+      <section class="print-profile">
+        <div>
+          <span class="print-label">Bentuk wajah</span>
+          <strong>{{ labelOf(FACE_SHAPES, prefs.faceShape) }}</strong>
+        </div>
+        <div>
+          <span class="print-label">Gaya</span>
+          <strong>{{ labelOf(STYLES, prefs.style) }}</strong>
+        </div>
+        <div>
+          <span class="print-label">Aktivitas</span>
+          <strong>{{ joinLabels(USAGES, prefs.usages) }}</strong>
+        </div>
+        <div>
+          <span class="print-label">Anggaran</span>
+          <strong>{{ BUDGETS[prefs.budget]?.label }}</strong>
+        </div>
+        <div>
+          <span class="print-label">Warna pilihan</span>
+          <strong>{{ reportColor }}</strong>
+        </div>
+      </section>
+
+      <section class="print-section">
+        <p class="print-kicker">Rekomendasi pilihan</p>
+        <div class="print-feature">
+          <div class="print-image-wrap">
+            <img v-if="mainImage(top.frame)" :src="mainImage(top.frame)" :alt="top.frame.name" class="print-frame-image" />
+            <GlassesArt v-else :shape="top.frame.shape" :color="colorHex(top.frame.color)" class="print-frame-art" />
+          </div>
+          <div>
+            <p class="print-label">{{ top.frame.brand }} · {{ top.frame.origin }}</p>
+            <h1 class="print-frame-name">{{ top.frame.name }}</h1>
+            <p class="print-material">{{ top.frame.material }} · {{ top.frame.shapeLabel }}</p>
+            <p class="print-price">{{ rupiah(top.frame.price) }}</p>
+            <p class="print-score">{{ top.score }}% kecocokan</p>
+          </div>
+        </div>
+        <div class="print-specs">
+          <p><span>Tipe bridge</span><strong>{{ top.frame.bridgeType }}</strong></p>
+          <p><span>Lensa bawaan</span><strong>{{ top.frame.lensType }}</strong></p>
+          <p><span>Berat frame</span><strong>{{ top.frame.weightG }} gram</strong></p>
+        </div>
+      </section>
+
+      <section class="print-section">
+        <h2 class="print-heading">Mengapa frame ini direkomendasikan</h2>
+        <ul class="print-reasons">
+          <li v-for="reason in top.reasons" :key="reason.label"><strong>{{ reason.label }}:</strong> {{ reason.text }}</li>
+        </ul>
+      </section>
+
+      <section class="print-section">
+        <h2 class="print-heading">Rincian penilaian</h2>
+        <div class="print-score-grid">
+          <article v-for="detail in details" :key="detail.key" class="print-score-card">
+            <div class="print-score-card-head">
+              <strong>{{ detail.title }}</strong>
+              <span>{{ detail.points }} / {{ detail.weight }}</span>
+            </div>
+            <p>{{ detail.desc }}</p>
+          </article>
+        </div>
+      </section>
+
+      <section v-if="printAlternatives.length" class="print-section">
+        <h2 class="print-heading">Alternatif lainnya</h2>
+        <div class="print-alternatives">
+          <article v-for="recommendation in printAlternatives" :key="recommendation.frame.id" class="print-alternative">
+            <p class="print-label">{{ recommendation.frame.brand }} · {{ recommendation.score }}% cocok</p>
+            <strong>{{ recommendation.frame.name }}</strong>
+            <span>{{ rupiah(recommendation.frame.price) }}</span>
+          </article>
+        </div>
+      </section>
+
+      <footer class="print-footer">
+        Rekomendasi ini merupakan panduan gaya berdasarkan preferensi yang dipilih, bukan pengganti konsultasi kesehatan mata.
+      </footer>
+    </article>
+
     <div class="border-b border-line bg-sand/70">
       <div class="container-page py-3">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-semibold uppercase tracking-wider">
