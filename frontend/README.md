@@ -50,7 +50,7 @@ Semua variabel `VITE_` masuk ke bundle frontend dan dapat dilihat pengguna. Jang
 | `npm run build` | Memeriksa tipe dengan `vue-tsc`, lalu membuat build produksi di `dist/` |
 | `npm run preview` | Menyajikan build yang sudah dibuat; jalankan `npm run build` terlebih dahulu |
 
-Pemeriksaan terakhir menghasilkan 19 test lulus dan build produksi berhasil. Untuk mengulanginya:
+Untuk menjalankan seluruh unit test dan build produksi:
 
 ```powershell
 npm test
@@ -98,4 +98,15 @@ npm run build
 npm run preview
 ```
 
-`frontend/netlify.toml` mengatur perintah build `npm run build`, folder publish `dist`, dan fallback SPA ke `index.html`. Base directory `/frontend` perlu diatur pada konfigurasi site Netlify.
+`frontend/netlify.toml` mengatur perintah build `npm run build`, folder publish `dist`, dan fallback SPA ke `index.html`. Atur Base directory ke `frontend` pada konfigurasi site Netlify.
+
+Di Site configuration → Environment variables, atur:
+
+| Variabel | Nilai produksi |
+|---|---|
+| `VITE_API_BASE_URL` | URL backend, misalnya `https://backend-personal-eyewear-advisory.fly.dev` |
+| `VITE_USE_API` | `true` |
+
+Setelah mengubah environment variable, deploy ulang agar nilainya masuk ke bundle. Pastikan `CORS_ORIGINS` di backend mengizinkan origin Netlify, misalnya `https://personal-eyewear-advisor.netlify.app`. Jangan menambahkan slash di akhir URL origin.
+
+Jika frontend tidak bisa mengakses API, periksa URL di `VITE_API_BASE_URL`, `CORS_ORIGINS` backend, lalu buka `/api/health` pada domain backend. Nilai default frontend adalah `http://localhost:8000`, jadi jangan mengandalkan nilai default untuk deployment Netlify.

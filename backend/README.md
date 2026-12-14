@@ -68,7 +68,7 @@ Alamat lokal:
 - Health check: <http://localhost:8000/api/health>
 - Dokumentasi interaktif API: <http://localhost:8000/docs>
 
-Saat startup, backend membuat tabel yang belum ada, membuat akun admin awal jika belum tersedia, dan memasukkan data produk seed jika katalog kosong. Foto placeholder produk seed juga dibuat bila `SEED_PLACEHOLDERS=true`.
+Saat startup, backend membuat tabel yang belum ada, membuat akun admin awal jika belum tersedia, dan memasukkan data produk seed hanya jika tabel produk kosong. Foto placeholder produk seed juga dibuat bila `SEED_PLACEHOLDERS=true`. Mengubah atau menghapus data di `seed_frames.json` tidak memperbarui katalog yang sudah ada; gunakan prosedur reset di bawah bila memang ingin mengganti seluruh katalog.
 
 ## Konfigurasi environment
 
@@ -136,23 +136,41 @@ Validasi diterapkan pada backend meskipun frontend juga memeriksa sebagian input
 ## Database dan file
 
 - Database SQLite lokal: `backend/app.db`.
-- Foto produk disimpan sebagai file di `UPLOAD_DIR/products/<product_id>/`; tabel `product_images` menyimpan path relatif, slot, thumbnail, dan dimensi. Jangan simpan binary/base64 gambar di tabel `products`.
+- `seed_frames.json` menyimpan data produk, bukan file gambar. Foto produk disimpan sebagai file di `UPLOAD_DIR/products/<product_id>/`; tabel `product_images` hanya menyimpan path relatif, slot, thumbnail, dan dimensi. Contoh: jika `UPLOAD_DIR=/data/uploads`, file produk dengan ID 1 berada di `/data/uploads/products/1/`. Jangan simpan binary/base64 gambar di tabel `products`.
+- Foto produk seed yang belum memiliki foto akan mendapat placeholder jika `SEED_PLACEHOLDERS=true`; gambar asli diunggah lewat halaman admin dan menggantikan foto pada slot terkait.
 - Foto produk yang diunggah dibatasi maksimal 5 MB, harus berupa JPEG/PNG/WebP, dan mengikuti resolusi minimum yang dikonfigurasi.
 - Foto wajah hanya diproses di memori dan tidak disimpan oleh endpoint analisis.
-- Di Fly, volume pada `/data` menyimpan database dan foto agar bertahan saat mesin restart atau deploy ulang. Gunakan satu mesin untuk database SQLite ini; jangan menambah mesin backend tanpa strategi sinkronisasi database dan file.
+- Di Fly, volume yang dipasang di `/data` dapat menyimpan database dan foto agar bertahan saat mesin restart atau deploy ulang. Pastikan `DATABASE_URL=sqlite:////data/app.db` dan `UPLOAD_DIR=/data/uploads` disetel di Fly; tanpa `UPLOAD_DIR` tersebut, file dapat masuk ke folder sementara container. Gunakan satu mesin untuk database SQLite ini; jangan menambah mesin backend tanpa strategi sinkronisasi database dan file.
 - Skema file di volume cukup untuk deployment satu mesin. Jika nanti perlu beberapa mesin atau CDN, pindahkan file ke object storage S3-compatible dan simpan object key/path-nya di `product_images`.
 - Backend membuat tabel yang belum ada saat startup; perubahan skema umum pada tabel yang sudah ada perlu ditangani secara terencana.
 
 Script data:
 
 ```powershell
-python -m app.seed_images       # mengisi foto placeholder yang belum ada
-python -m app.migrate_lonjong   # menambah face shape lonjong pada data lama
-python -m app.reset_db --confirm  # HAPUS semua data database lalu muat ulang seed_frames.json
+python -m app.seed_images          # mengisi foto placeholder yang belum ada
+python -m app.migrate_lonjong      # menambah face shape lonjong pada data lama
+python -m app.reset_db --confirm   # HAPUS semua tabel lalu muat ulang seed_frames.json
 ```
 
 Jalankan dari folder `backend` dengan virtual environment aktif.
-`reset_db` bersifat destruktif: backup database dan pastikan target `DATABASE_URL` benar sebelum menjalankannya. Seeder memvalidasi agar setiap objek di `seed_frames.json` memiliki semua kolom tabel `products`.
+`reset_db` bersifat destruktif dan menghapus semua data database, termasuk produk, akun admin, sesi, serta metadata foto. Backup database dan pastikan target `DATABASE_URL` benar sebelum menjalankannya. Setelah reset, akun admin awal dibuat kembali dari `ADMIN_EMAIL` dan `ADMIN_PASSWORD`.
+
+Reset hanya menghapus tabel database, **tidak menghapus file foto** di `UPLOAD_DIR`. File lama dapat tertinggal tanpa metadata (orphan); periksa dan bersihkan file tersebut secara terpisah hanya setelah memastikan backup dan target folder benar. Placeholder seed akan dibuat kembali saat `SEED_PLACEHOLDERS=true`. Seeder memvalidasi agar setiap objek di `seed_frames.json` memiliki semua kolom tabel `products`.
+
+Contoh menjalankan reset lokal dari PowerShell:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m app.reset_db --confirm
+```
+
+Untuk Fly, lakukan backup volume/database dan jadwalkan maintenance sebelum reset karena semua data di database produksi akan hilang. Setelah kode terbaru di-deploy dan target aplikasi dipastikan benar, perintah reset dapat dijalankan pada mesin Fly:
+
+```powershell
+fly ssh console -a backend-personal-eyewear-advisory -C "/app/.venv/bin/python -m app.reset_db --confirm"
+```
+
+Pastikan satu-satunya mesin backend menggunakan volume `/data` yang benar dan environment `DATABASE_URL` serta `UPLOAD_DIR` sesuai tabel konfigurasi sebelum menjalankan perintah tersebut.
 
 ## Analisis wajah otomatis
 
@@ -221,7 +239,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Pemeriksaan terakhir menghasilkan 40 test backend lulus. Cakupannya meliputi API publik/admin, autentikasi dan pembatasan percobaan login, validasi payload dan filter, operasi foto, sesi advisor, serta pembungkus analisis wajah. Test analisis otomatis memakai predictor tiruan dan tidak mengukur akurasi model asli.
+Jalankan tes backend dengan `python -m pytest -q`. Cakupannya meliputi API publik/admin, autentikasi dan pembatasan percobaan login, validasi payload dan filter, operasi foto, sesi advisor, serta pembungkus analisis wajah. Test analisis otomatis memakai predictor tiruan dan tidak mengukur akurasi model asli.
 
 Untuk test dan build frontend, lihat [README frontend](../frontend/README.md).
 
