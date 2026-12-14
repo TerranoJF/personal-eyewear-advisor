@@ -69,7 +69,7 @@ describe('advisor workflow', () => {
     advisor.useSample('oval')
 
     expect(advisor.previewSrc.value).toBe('/images/models/oval%2062.jpeg')
-    expect(advisor.photoDone.value).toBe(true)
+    expect(advisor.faceDone.value).toBe(true)
     expect(advisor.progress.value).toBe(50)
 
     advisor.chooseShape('kotak')
@@ -136,6 +136,23 @@ describe('advisor workflow', () => {
     })
     expect(advisor.results.value).toHaveLength(1)
     expect(advisor.results.value[0].score).toBe(100)
+  })
+
+  it('allows a free user to calculate with only a manually selected face shape', async () => {
+    const advisor = useAdvisor()
+    advisor.chooseShape('hati')
+    advisor.toggleUsage('harian')
+    advisor.state.style = 'minimalis'
+    advisor.state.color = 'hitam'
+    advisor.state.budget = 0
+
+    expect(advisor.hasPhoto.value).toBe(false)
+    expect(advisor.faceDone.value).toBe(true)
+    expect(advisor.complete.value).toBe(true)
+    await expect(advisor.calculate()).resolves.toBe(true)
+
+    expect(mocks.getFreeUsage).toHaveBeenCalledOnce()
+    expect(mocks.consumeFreeUsage).toHaveBeenCalledOnce()
   })
 
   it('finishes saving session preferences before resolving calculation', async () => {

@@ -51,7 +51,7 @@ const weights = weightItems.map(({ key, ...item }) => ({
   width: maxWeight > 0 ? (WEIGHTS[key] / maxWeight) * 100 : 0,
 }))
 const tabs = [
-  { n: '01', t: 'Foto wajah', done: () => adv.photoDone.value },
+  { n: '01', t: 'Bentuk wajah', done: () => adv.faceDone.value },
   { n: '02', t: 'Preferensi gaya', done: () => adv.prefsDone.value },
   { n: '03', t: 'Rekomendasi', done: () => false },
 ]
@@ -69,7 +69,7 @@ const STYLE_IMAGES: Record<Style, string> = {
   <div class="container-page py-8">
     <p class="eyebrow">Geometri wajah & panduan gaya</p>
     <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div><h1 class="text-4xl sm:text-5xl">Konsultasi Pemilihan Frame</h1><p class="mt-3 text-sm text-muted">Unggah foto wajah dan tentukan preferensi Anda untuk kalkulasi rekomendasi frame yang ideal.</p></div>
+      <div><h1 class="text-4xl sm:text-5xl">Konsultasi Pemilihan Frame</h1><p class="mt-3 text-sm text-muted">Unggah foto untuk deteksi otomatis atau pilih bentuk wajah secara manual, lalu tentukan preferensi Anda.</p></div>
       <div class="flex items-center gap-4"><div class="text-right"><p class="caps !text-[10px]">Tahap konsultasi</p><p class="font-medium">Tahap {{ adv.stepsDone.value }} dari 2 Selesai</p></div><span class="grid h-12 w-12 place-items-center rounded-lg bg-sand font-display text-lg">{{ adv.progress.value }}%</span></div>
     </div>
 
@@ -85,8 +85,8 @@ const STYLE_IMAGES: Record<Style, string> = {
         <!-- Foto -->
         <section class="panel p-5 sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 rounded bg-sand px-2 py-1 text-[10px] font-semibold uppercase tracking-wider"><AppIcon name="scan" :size="12" />Geometri wajah</span><span class="inline-flex items-center gap-1.5 rounded bg-sage px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-sageink"><span class="h-1.5 w-1.5 rounded-full bg-sageink" />Privasi terjaga</span></div>
-          <h2 class="mt-3 text-3xl">Foto Wajah Anda</h2>
-          <p class="mt-1 max-w-lg text-sm text-muted">{{ USE_API ? 'Foto dikirim ke server hanya untuk mendeteksi bentuk wajah, diproses di memori, lalu dibuang. Foto tidak disimpan.' : 'Mode statis: foto hanya dipakai untuk pratinjau di peramban dan tidak dikirim ke mana pun.' }}</p>
+          <h2 class="mt-3 text-3xl">Foto Wajah (Opsional)</h2>
+          <p class="mt-1 max-w-lg text-sm text-muted">{{ USE_API ? 'Unggah foto untuk deteksi otomatis, atau lewati foto dan pilih bentuk wajah manual. Foto yang diunggah diproses di memori server lalu dibuang.' : 'Foto opsional untuk pratinjau. Anda bisa langsung memilih bentuk wajah secara manual.' }}</p>
 
           <div class="mt-6 grid gap-5 md:grid-cols-2">
             <div>
@@ -102,7 +102,7 @@ const STYLE_IMAGES: Record<Style, string> = {
             <div class="rounded-xl bg-sand p-3">
               <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-stone">
                 <SmartImage v-if="adv.previewSrc.value" :src="adv.previewSrc.value" alt="Pratinjau foto wajah" shape="round" />
-                <div v-else class="grid h-full place-items-center px-8 text-center text-sm text-muted">Belum ada foto. Unggah foto atau pilih contoh model.</div>
+                <div v-else class="grid h-full place-items-center px-8 text-center text-sm text-muted">Belum ada foto. Anda bisa mengunggah foto, memilih contoh model, atau langsung pilih bentuk wajah manual.</div>
                 <span v-if="adv.previewSrc.value" class="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/70 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white"><span class="h-1.5 w-1.5 rounded-full bg-peach" />Pratinjau foto</span>
                 <div v-if="adv.face.status === 'analyzing'" class="absolute inset-0 grid place-items-center bg-black/45 text-sm font-medium text-white" role="status"><span class="flex items-center gap-2"><span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Menganalisis wajah…</span></div>
                 <button v-if="adv.previewSrc.value" class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-white/90" aria-label="Hapus foto" @click="adv.clearPhoto"><AppIcon name="x" :size="14" /></button>

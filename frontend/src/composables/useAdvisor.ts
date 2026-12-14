@@ -48,12 +48,12 @@ export function useAdvisor() {
 
   const previewSrc = computed(() => state.photo ?? state.sample)
   const hasPhoto = computed(() => !!previewSrc.value)
-  const photoDone = computed(() => hasPhoto.value && !!state.faceShape)
+  const faceDone = computed(() => !!state.faceShape)
   const prefsDone = computed(() => !!(state.usages.length && state.style && state.color && state.budget !== null))
-  const complete = computed(() => photoDone.value && prefsDone.value)
+  const complete = computed(() => faceDone.value && prefsDone.value)
   const progress = computed(() =>
-    (hasPhoto.value ? 25 : 0) + (state.faceShape ? 25 : 0) + (state.usages.length ? 15 : 0) + (state.style ? 10 : 0) + (state.color ? 10 : 0) + (state.budget !== null ? 15 : 0))
-  const stepsDone = computed(() => (photoDone.value ? 1 : 0) + (prefsDone.value ? 1 : 0))
+    (faceDone.value ? 50 : hasPhoto.value ? 25 : 0) + (state.usages.length ? 15 : 0) + (state.style ? 10 : 0) + (state.color ? 10 : 0) + (state.budget !== null ? 15 : 0))
+  const stepsDone = computed(() => (faceDone.value ? 1 : 0) + (prefsDone.value ? 1 : 0))
 
   const profile = computed(() => [
     { k: 'Bentuk wajah', v: state.faceShape ? labelOf(FACE_SHAPES.map((s) => ({ value: s.value, label: s.long })), state.faceShape) : '—' },
@@ -181,7 +181,7 @@ export function useAdvisor() {
   }
   function reset() { clearPhoto(); state.usages = []; state.style = null; state.color = null; state.budget = null; results.value = []; prefs.value = null; sessionId.value = ''; serverSessionId = '' }
 
-  return { state, face, results, prefs, sessionId, error, freeUsage, freeUsageLoading, freeUsageError, isPro, refreshFreeUsage, syncSession, previewSrc, hasPhoto, photoDone, prefsDone, complete, progress, stepsDone, profile, setPhoto, reanalyze, chooseShape, useSample, clearPhoto, toggleUsage, calculate, reset }
+  return { state, face, results, prefs, sessionId, error, freeUsage, freeUsageLoading, freeUsageError, isPro, refreshFreeUsage, syncSession, previewSrc, hasPhoto, faceDone, prefsDone, complete, progress, stepsDone, profile, setPhoto, reanalyze, chooseShape, useSample, clearPhoto, toggleUsage, calculate, reset }
 }
 
 import { STYLES } from '@/data/categories'
