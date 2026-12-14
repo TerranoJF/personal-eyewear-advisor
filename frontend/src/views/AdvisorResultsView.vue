@@ -47,12 +47,12 @@ function apply() {
 }
 function compare(i: number) { sel.value = i + 1; window.scrollTo({ top: 0, behavior: 'smooth' }) }
 const summary = computed(() => prefs.value ? `Berdasarkan wajah ${prefs.value.faceShape}, gaya ${labelOf(STYLES, prefs.value.style)}, kebutuhan ${joinLabels(USAGES, prefs.value.usages)}, serta warna ${COLORS.find((c) => c.value === prefs.value!.color)?.advisorLabel}.` : '')
-const print = () => window.print()
+const print = () => { if (isPro.value) window.print() }
 </script>
 
 <template>
   <div v-if="top && prefs" class="results-page">
-    <article class="print-report" aria-label="Laporan rekomendasi kacamata">
+    <article v-if="isPro" class="print-report" aria-label="Laporan rekomendasi kacamata">
       <header class="print-masthead">
         <div>
           <p class="print-brand">PERSONAL EYEWEAR ADVISOR</p>
@@ -244,9 +244,20 @@ const print = () => window.print()
         <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Upgrade PRO segera hadir</span>
       </section>
 
-      <section class="no-print panel mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+      <section v-if="isPro" class="no-print panel mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
         <div><p class="eyebrow">Simpan hasil konsultasi</p><h2 class="mt-2 text-2xl sm:text-3xl">Simpan atau Teruskan Hasil Rekomendasi Anda</h2><p class="mt-1 max-w-xl text-sm text-muted">Cetak atau simpan hasil rekomendasi lengkap sebagai PDF melalui dialog cetak peramban.</p></div>
         <button class="inline-flex items-center justify-center gap-2 rounded-lg bg-brown px-6 py-4 text-sm font-medium text-white hover:bg-brown-dark" @click="print"><AppIcon name="printer" :size="16" />Cetak / Simpan PDF</button>
+      </section>
+      <section v-else class="no-print mt-10 flex flex-col gap-5 rounded-2xl border border-line bg-sand p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <div class="flex items-start gap-4">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white"><AppIcon name="lock" :size="22" /></span>
+          <div>
+            <p class="eyebrow">Fitur PRO</p>
+            <h2 class="mt-2 text-2xl sm:text-3xl">Laporan PDF Konsultasi</h2>
+            <p class="mt-2 max-w-xl text-sm text-muted">Simpan laporan rekomendasi, rincian skor, spesifikasi, dan alternatif sebagai PDF. Fitur ini tersedia untuk akun PRO.</p>
+          </div>
+        </div>
+        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Upgrade PRO segera hadir</span>
       </section>
     </div>
   </div>

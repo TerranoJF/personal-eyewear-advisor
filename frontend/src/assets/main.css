@@ -28,7 +28,7 @@
 
   @page {
     size: A4;
-    margin: 14mm 15mm;
+    margin: 20mm 18mm 18mm;
   }
 
   html, body, #app {
@@ -49,6 +49,8 @@
 
   .print-report {
     display: block !important;
+    box-sizing: border-box;
+    padding: 2mm 3mm 0;
     color: #24231f;
   }
 
