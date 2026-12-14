@@ -103,7 +103,7 @@ const chipFor = (f: Frame) => f.status === 'revision' ? { t: 'Perlu Revisi', c: 
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2"><span class="rounded px-2 py-1 font-mono text-[10px] font-semibold uppercase" :class="f.kind === 'update' ? 'bg-peach' : 'bg-sage'">{{ f.kind === 'update' ? 'Pembaruan harga & foto' : 'Produk baru masuk' }}</span><span class="font-mono text-[10px] text-muted">ID: {{ f.code ?? f.sku }}</span><span class="ml-auto rounded-full px-3 py-1 text-[10px] font-semibold" :class="chipFor(f).c">{{ chipFor(f).t }}</span></div>
                 <p class="mt-2 text-xl font-semibold leading-tight">{{ f.name }}</p>
-                <p v-if="f.submittedBy" class="mt-1 text-xs text-muted">Pengirim: <b class="text-ink">{{ f.submittedBy }}</b></p>
+                <p v-if="f.submittedBy || f.submittedAgo" class="mt-1 text-xs text-muted"><template v-if="f.submittedBy">Pengirim: <b class="text-ink">{{ f.submittedBy }}</b></template><span v-if="f.submittedBy && f.submittedAgo"> · </span><span v-if="f.submittedAgo">{{ f.submittedAgo }}</span></p>
                 <div class="mt-3 flex flex-wrap items-end justify-between gap-2"><p class="font-display text-2xl leading-none">{{ rupiah(f.price) }}<span v-if="f.oldPrice" class="ml-2 font-sans text-xs text-muted line-through">{{ rupiah(f.oldPrice) }}</span></p><p class="font-mono text-[10px] uppercase text-muted">{{ f.material }} • {{ f.shapeLabel }} • {{ f.lensMm }}□{{ f.bridgeMm }}-{{ f.templeMm }}</p></div>
               </div>
             </button>

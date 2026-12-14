@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 load_dotenv()
 
 from . import models  # noqa: E402,F401
-from .db import Base, drop_legacy_analytics_table, engine  # noqa: E402
+from .db import Base, drop_legacy_analytics_table, ensure_product_submitted_at, engine  # noqa: E402
 from .images import upload_dir  # noqa: E402
 from .routers import admin, face, public  # noqa: E402
 from .seed import run as seed  # noqa: E402
@@ -29,6 +29,7 @@ def _preload_face_model():
 async def lifespan(_: FastAPI):
     drop_legacy_analytics_table(engine)
     Base.metadata.create_all(engine)
+    ensure_product_submitted_at(engine)
     seed()
     if os.getenv("FACE_PRELOAD", "true").lower() != "false":
         threading.Thread(target=_preload_face_model, daemon=True).start()

@@ -1,7 +1,8 @@
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, computed_field, field_validator
 
 FaceShapeKey = Literal["oval", "lonjong", "kotak", "bulat", "hati"]
 FrameShapeKey = Literal["round", "square", "rectangle", "cat-eye", "aviator", "geometric"]
@@ -9,6 +10,29 @@ StyleKey = Literal["minimalis", "klasik", "modern", "vintage", "bold", "elegan"]
 UsageKey = Literal["harian", "kantor", "olahraga", "mengemudi", "layar"]
 ColorKey = Literal["hitam", "tortoise", "emas", "perak", "cokelat", "transparan"]
 ProductStatus = Literal["active", "inactive", "pending", "revision"]
+
+
+def format_submitted_ago(value: datetime | None, now: datetime | None = None) -> str | None:
+    if value is None:
+        return None
+    current = now or datetime.now(timezone.utc)
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+
+    elapsed = max(0, int((current - value).total_seconds()))
+    if elapsed < 60:
+        return "Baru saja"
+    if elapsed < 3600:
+        return f"{elapsed // 60} Menit lalu"
+    if elapsed < 86400:
+        return f"{elapsed // 3600} Jam lalu"
+    if elapsed < 30 * 86400:
+        return f"{elapsed // 86400} Hari lalu"
+    if elapsed < 365 * 86400:
+        return f"{elapsed // (30 * 86400)} Bulan lalu"
+    return f"{elapsed // (365 * 86400)} Tahun lalu"
 
 
 def _is_http_url(value: str) -> bool:
@@ -80,7 +104,6 @@ class ProductBase(BaseModel):
     code: str | None = Field(default=None, max_length=30)
     kind: str | None = Field(default=None, max_length=10)
     submitted_by: str | None = Field(default=None, max_length=120)
-    submitted_ago: str | None = Field(default=None, max_length=40)
     revision_note: str | None = None
 
     @field_validator("sku")
@@ -128,6 +151,12 @@ class ProductOut(ProductBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
     images: list[ImageOut] = []  # sudah terurut: front, side, worn, detail
+    submitted_at: datetime | None = None
+
+    @computed_field
+    @property
+    def submitted_ago(self) -> str | None:
+        return format_submitted_ago(self.submitted_at)
 
 
 class StatusIn(BaseModel):

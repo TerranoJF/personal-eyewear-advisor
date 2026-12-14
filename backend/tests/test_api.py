@@ -1,14 +1,58 @@
 """Tes API. Jalankan dari folder backend:  pip install -r requirements-dev.txt  lalu  pytest"""
 import io
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 # Environment tes (database + folder upload sementara) diatur di tests/conftest.py
 
 import pytest  # noqa: E402
 from PIL import Image  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.db import ensure_product_submitted_at  # noqa: E402
 from app.main import app  # noqa: E402
+from app.schemas import format_submitted_ago  # noqa: E402
+from app.seed import load_seed_frames  # noqa: E402
+
+
+def test_submitted_ago_dihitung_dari_timestamp():
+    now = datetime(2026, 12, 14, 0, 0, tzinfo=timezone.utc)
+    assert format_submitted_ago(now - timedelta(minutes=25), now) == "25 Menit lalu"
+    assert format_submitted_ago(now - timedelta(hours=2), now) == "2 Jam lalu"
+    assert format_submitted_ago(None, now) is None
+
+
+def test_semua_seed_memiliki_kolom_tabel_products():
+    assert load_seed_frames()
+
+
+def test_seed_submission_api_returns_timestamp_and_relative_age(client, auth):
+    response = client.get("/api/admin/frames?status=pending", headers=auth)
+    assert response.status_code == 200
+    frame = next(item for item in response.json() if item["code"] == "FRM-2024-089")
+    assert frame["submitted_at"] == "2026-12-13T16:19:36"
+    assert frame["submitted_ago"].endswith("lalu") or frame["submitted_ago"] == "Baru saja"
+
+
+def test_migrasi_tanggal_pengajuan_dari_kolom_lama():
+    database_engine = create_engine("sqlite://")
+    try:
+        with database_engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE products (id INTEGER PRIMARY KEY, submitted_ago VARCHAR(40))"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO products (id, submitted_ago) VALUES (1, '25 Menit lalu')"
+            )
+        ensure_product_submitted_at(database_engine)
+        with database_engine.connect() as connection:
+            migrated = connection.execute(
+                text("SELECT submitted_at FROM products WHERE id = 1")
+            ).scalar_one()
+        assert migrated
+    finally:
+        database_engine.dispose()
 
 
 @pytest.fixture(scope="module")
@@ -45,7 +89,8 @@ def test_recommendations_masih_mengembalikan_501(client):
 
 def test_public_hanya_produk_aktif(client):
     items = client.get("/api/frames").json()
-    assert len(items) == 10
+    expected_count = sum(frame["status"] == "active" for frame in load_seed_frames())
+    assert len(items) == expected_count
     assert all(p["status"] == "active" for p in items)
 
 
@@ -62,9 +107,12 @@ def test_filter_katalog_menolak_parameter_tidak_valid(client):
     assert client.get("/api/frames?min_price=600000&max_price=300000").status_code == 422
 
 
-def test_produk_nonaktif_tidak_bisa_dibuka_publik(client):
-    assert client.get("/api/frames/11").status_code == 404  # nonaktif
-    assert client.get("/api/frames/12").status_code == 404  # menunggu validasi
+def test_produk_nonaktif_tidak_bisa_dibuka_publik(client, auth):
+    frames = client.get("/api/admin/frames", headers=auth).json()
+    unavailable = [frame for frame in frames if frame["status"] != "active"]
+    assert unavailable
+    for frame in unavailable:
+        assert client.get(f"/api/frames/{frame['id']}").status_code == 404
 
 
 def test_endpoint_admin_butuh_token(client):
@@ -97,8 +145,11 @@ def test_login_membatasi_percobaan_dan_membuka_setelah_window(client, monkeypatc
 
 
 def test_admin_melihat_semua_status(client, auth):
-    assert len(client.get("/api/admin/frames", headers=auth).json()) == 14
-    assert len(client.get("/api/admin/frames?status=pending", headers=auth).json()) == 3
+    frames = load_seed_frames()
+    all_frames = client.get("/api/admin/frames", headers=auth).json()
+    pending = client.get("/api/admin/frames?status=pending", headers=auth).json()
+    assert len(all_frames) == len(frames)
+    assert len(pending) == sum(frame["status"] == "pending" for frame in frames)
     assert client.get("/api/admin/frames?status=tidak-ada", headers=auth).status_code == 422
 
 

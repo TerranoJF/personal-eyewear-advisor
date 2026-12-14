@@ -45,7 +45,7 @@ class Product(Base):
     code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     kind: Mapped[str | None] = mapped_column(String(10), nullable=True)
     submitted_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    submitted_ago: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Foto produk (maks 4, satu per slot). Ikut terhapus saat produk dihapus.

@@ -1,5 +1,6 @@
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.exc import IntegrityError
@@ -59,6 +60,8 @@ def list_all(status: ProductStatus | None = None, db: Session = Depends(get_db),
 def create(data: ProductIn, db: Session = Depends(get_db), _: AdminUser = Depends(current_admin)):
     _require_front(None, data.status)  # produk baru belum punya foto -> simpan sebagai draft dulu
     p = Product(**data.model_dump())
+    if data.status == "pending":
+        p.submitted_at = datetime.now(timezone.utc)
     db.add(p)
     _commit(db)
     db.refresh(p)
@@ -71,6 +74,8 @@ def update(frame_id: int, data: ProductIn, db: Session = Depends(get_db), _: Adm
     if p is None:
         raise HTTPException(404, "Produk tidak ditemukan")
     _require_front(p, data.status)
+    if data.status == "pending" and p.submitted_at is None:
+        p.submitted_at = datetime.now(timezone.utc)
     for k, v in data.model_dump().items():
         setattr(p, k, v)
     _commit(db)
@@ -84,6 +89,8 @@ def set_status(frame_id: int, data: StatusIn, db: Session = Depends(get_db), _: 
     if p is None:
         raise HTTPException(404, "Produk tidak ditemukan")
     _require_front(p, data.status)
+    if data.status == "pending" and p.submitted_at is None:
+        p.submitted_at = datetime.now(timezone.utc)
     p.status = data.status
     if data.revision_note is not None:
         p.revision_note = data.revision_note

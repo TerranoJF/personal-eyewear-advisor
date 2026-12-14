@@ -136,10 +136,11 @@ Validasi diterapkan pada backend meskipun frontend juga memeriksa sebagian input
 ## Database dan file
 
 - Database SQLite lokal: `backend/app.db`.
-- Foto produk: `UPLOAD_DIR/products/<product_id>/`; database menyimpan path dan metadata foto.
+- Foto produk disimpan sebagai file di `UPLOAD_DIR/products/<product_id>/`; tabel `product_images` menyimpan path relatif, slot, thumbnail, dan dimensi. Jangan simpan binary/base64 gambar di tabel `products`.
 - Foto produk yang diunggah dibatasi maksimal 5 MB, harus berupa JPEG/PNG/WebP, dan mengikuti resolusi minimum yang dikonfigurasi.
 - Foto wajah hanya diproses di memori dan tidak disimpan oleh endpoint analisis.
 - Di Fly, volume pada `/data` menyimpan database dan foto agar bertahan saat mesin restart atau deploy ulang. Gunakan satu mesin untuk database SQLite ini; jangan menambah mesin backend tanpa strategi sinkronisasi database dan file.
+- Skema file di volume cukup untuk deployment satu mesin. Jika nanti perlu beberapa mesin atau CDN, pindahkan file ke object storage S3-compatible dan simpan object key/path-nya di `product_images`.
 - Backend membuat tabel yang belum ada saat startup; perubahan skema umum pada tabel yang sudah ada perlu ditangani secara terencana.
 
 Script data:
@@ -147,9 +148,11 @@ Script data:
 ```powershell
 python -m app.seed_images       # mengisi foto placeholder yang belum ada
 python -m app.migrate_lonjong   # menambah face shape lonjong pada data lama
+python -m app.reset_db --confirm  # HAPUS semua data database lalu muat ulang seed_frames.json
 ```
 
 Jalankan dari folder `backend` dengan virtual environment aktif.
+`reset_db` bersifat destruktif: backup database dan pastikan target `DATABASE_URL` benar sebelum menjalankannya. Seeder memvalidasi agar setiap objek di `seed_frames.json` memiliki semua kolom tabel `products`.
 
 ## Analisis wajah otomatis
 

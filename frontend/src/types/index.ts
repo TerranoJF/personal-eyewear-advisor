@@ -48,6 +48,7 @@ export interface Frame {
   code?: string
   kind?: 'new' | 'update'
   submittedBy?: string
+  submittedAt?: string
   submittedAgo?: string
   revisionNote?: string
 }
