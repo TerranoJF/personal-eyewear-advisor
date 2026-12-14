@@ -130,7 +130,7 @@ export function useAdvisor() {
     prefs.value = { faceShape: state.faceShape!, usages: [...state.usages], style: state.style!, color: state.color!, budget: state.budget! }
     results.value = recommend(frames.value, prefs.value)
     if (!sessionId.value) sessionId.value = `#EF-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
-    void syncSession(prefs.value)
+    await syncSession(prefs.value)
     return true
   }
   function reset() { clearPhoto(); state.usages = []; state.style = null; state.color = null; state.budget = null; results.value = []; prefs.value = null; sessionId.value = ''; serverSessionId = '' }

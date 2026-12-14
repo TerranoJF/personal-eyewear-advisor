@@ -5,11 +5,12 @@ const mocks = vi.hoisted(() => ({
   frames: { value: [] as { id: number; status: string }[] },
   framesError: { value: '' },
   loadPublic: vi.fn(async () => {}),
+  useApi: false,
 }))
 
 vi.mock('@/services/api', () => ({
   ApiError: class ApiError extends Error {},
-  USE_API: false,
+  get USE_API() { return mocks.useApi },
   api: vi.fn(),
 }))
 
@@ -22,13 +23,16 @@ vi.mock('@/stores/framesStore', () => ({
 }))
 
 import { useAdvisor } from './useAdvisor'
+import { api } from '@/services/api'
 
 describe('advisor workflow', () => {
   beforeEach(() => {
     mocks.frames.value = [makeFrame()]
     mocks.framesError.value = ''
+    mocks.useApi = false
     mocks.loadPublic.mockClear()
     mocks.loadPublic.mockResolvedValue(undefined)
+    vi.mocked(api).mockReset()
     useAdvisor().reset()
   })
 
@@ -72,6 +76,33 @@ describe('advisor workflow', () => {
     })
     expect(advisor.results.value).toHaveLength(1)
     expect(advisor.results.value[0].score).toBe(100)
+  })
+
+  it('finishes saving session preferences before resolving calculation', async () => {
+    const advisor = useAdvisor()
+    advisor.useSample('oval')
+    advisor.toggleUsage('harian')
+    advisor.state.style = 'minimalis'
+    advisor.state.color = 'hitam'
+    advisor.state.budget = 0
+    mocks.useApi = true
+
+    let finishSave: (() => void) | undefined
+    vi.mocked(api).mockImplementation(((path: string) => {
+      if (path === '/api/sessions') return Promise.resolve({ session_id: 'session-id' })
+      return new Promise<void>((resolve) => { finishSave = resolve })
+    }) as typeof api)
+
+    const calculation = advisor.calculate()
+    await vi.waitFor(() => expect(finishSave).toBeDefined())
+
+    let calculationFinished = false
+    void calculation.then(() => { calculationFinished = true })
+    await Promise.resolve()
+    expect(calculationFinished).toBe(false)
+
+    finishSave!()
+    await expect(calculation).resolves.toBe(true)
   })
 
   it('does not calculate incomplete preferences and reset clears advisor state', async () => {
