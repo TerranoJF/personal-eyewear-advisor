@@ -9,7 +9,7 @@ import { SAMPLE_MODELS, useAdvisor } from '@/composables/useAdvisor'
 import { BUDGETS, COLORS, FACE_SHAPES, STYLES, USAGES } from '@/data/categories'
 import { USE_API } from '@/services/api'
 import { WEIGHTS } from '@/services/recommend'
-import type { Style } from '@/types'
+import type { PartKey, Style } from '@/types'
 
 const router = useRouter()
 const adv = useAdvisor()
@@ -27,10 +27,19 @@ async function submit() {
   router.push({ name: 'advisor-results' })
 }
 
-const weights = [
-  { k: 'Kecocokan wajah', v: WEIGHTS.face, c: 'bg-ink' }, { k: 'Gaya frame', v: WEIGHTS.style, c: 'bg-ink' },
-  { k: 'Penggunaan', v: WEIGHTS.usage, c: 'bg-brown' }, { k: 'Anggaran', v: WEIGHTS.budget, c: 'bg-brown' }, { k: 'Warna', v: WEIGHTS.color, c: 'bg-muted' },
+const weightItems: { key: PartKey; label: string; color: string }[] = [
+  { key: 'face', label: 'Kecocokan wajah', color: 'bg-ink' },
+  { key: 'style', label: 'Gaya frame', color: 'bg-ink' },
+  { key: 'usage', label: 'Penggunaan', color: 'bg-brown' },
+  { key: 'budget', label: 'Anggaran', color: 'bg-brown' },
+  { key: 'color', label: 'Warna', color: 'bg-muted' },
 ]
+const maxWeight = Math.max(...Object.values(WEIGHTS))
+const weights = weightItems.map(({ key, ...item }) => ({
+  ...item,
+  value: WEIGHTS[key],
+  width: maxWeight > 0 ? (WEIGHTS[key] / maxWeight) * 100 : 0,
+}))
 const tabs = [
   { n: '01', t: 'Foto wajah', done: () => adv.photoDone.value },
   { n: '02', t: 'Preferensi gaya', done: () => adv.prefsDone.value },
@@ -172,7 +181,7 @@ const STYLE_IMAGES: Record<Style, string> = {
           <div class="flex items-center justify-between"><p class="eyebrow !text-muted">Bobot penilaian</p><AppIcon name="scale" :size="16" /></div>
           <h2 class="mt-2 text-2xl">Ringkasan Bobot</h2>
           <ul class="mt-4 space-y-3">
-            <li v-for="w in weights" :key="w.k"><div class="flex justify-between text-[10px] font-semibold uppercase tracking-wider"><span>{{ w.k }}</span><span>{{ w.v }}%</span></div><div class="mt-1 h-1.5 rounded-full bg-sand"><div class="h-full rounded-full" :class="w.c" :style="{ width: w.v * 3 + '%' }" /></div></li>
+            <li v-for="w in weights" :key="w.label"><div class="flex justify-between text-[10px] font-semibold uppercase tracking-wider"><span>{{ w.label }}</span><span>{{ w.value }}%</span></div><div class="mt-1 h-1.5 rounded-full bg-sand"><div class="h-full rounded-full" :class="w.color" :style="{ width: `${w.width}%` }" /></div></li>
           </ul>
         </section>
         <section class="panel p-5">
