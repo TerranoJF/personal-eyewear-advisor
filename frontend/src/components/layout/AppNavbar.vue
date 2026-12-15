@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
         </li>
       </ul>
 
-      <BaseButton to="/advisor" class="hidden md:inline-flex">Temukan Frame Sesuai Wajah</BaseButton>
+      <BaseButton to="/advisor" class="hidden md:inline-flex">Temukan Frame Mu</BaseButton>
 
       <div class="relative">
         <button

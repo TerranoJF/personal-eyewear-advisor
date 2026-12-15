@@ -252,13 +252,13 @@ Invoke-RestMethod https://backend-personal-eyewear-advisory.fly.dev/api/face/sta
 
 Health check yang mengembalikan `{"status":"ok"}` memastikan API merespons. Endpoint status wajah mengembalikan HTTP 200 meskipun model tidak tersedia; hasilnya harus diperiksa pada `available` dan `reason`. Pemanggilan status dapat memuat model dan melakukan unduhan bobot pertama kali.
 
-Untuk testing dengan frontend lokal, izinkan origin Vite melalui `CORS_ORIGINS` (default `http://localhost:5173`). Perbarui nilai Fly jika origin berbeda:
+Izinkan origin frontend Vercel dan Vite lokal melalui `CORS_ORIGINS`. Untuk backend Fly.io, jalankan:
 
 ```powershell
-fly secrets set CORS_ORIGINS="http://localhost:5173" -a backend-personal-eyewear-advisory
+fly secrets set CORS_ORIGINS="http://localhost:5173,https://personal-eyewear-advisor.vercel.app" -a backend-personal-eyewear-advisory
 ```
 
-Jika frontend di-deploy ke domain lain, cantumkan juga origin tersebut dengan pemisah koma. `VITE_API_BASE_URL` adalah konfigurasi frontend dan harus diarahkan ke URL backend Fly.
+Cantumkan origin lain dengan pemisah koma tanpa slash di akhir URL. Pastikan `VITE_API_BASE_URL` di Vercel diarahkan ke URL backend Fly.
 
 ## Pengujian
 
