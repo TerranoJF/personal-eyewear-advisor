@@ -84,6 +84,21 @@ const sim = computed(() =>
     </div>
   </section>
 
+  <!-- Paket -->
+  <section class="border-b border-line bg-white py-10 sm:py-12">
+    <div class="container-page flex flex-col gap-6 rounded-2xl bg-sand p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div>
+        <p class="eyebrow">Pilih akses yang sesuai</p>
+        <h2 class="mt-2 text-2xl sm:text-3xl">Mulai gratis, lanjutkan dengan PRO</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted">Free mencakup 2 konsultasi per bulan. PRO membuka konsultasi tanpa batas, penyesuaian kombinasi gaya, dan laporan PDF.</p>
+      </div>
+      <div class="flex shrink-0 flex-col gap-2 sm:items-end">
+        <p class="font-semibold">PRO · Rp25.000 / 30 hari</p>
+        <BaseButton to="/plans" variant="secondary">Bandingkan paket <AppIcon name="arrow-right" :size="15" /></BaseButton>
+      </div>
+    </div>
+  </section>
+
   <!-- Cara kerja -->
   <section class="border-b border-line bg-sand py-14 sm:py-16">
     <div class="container-page">

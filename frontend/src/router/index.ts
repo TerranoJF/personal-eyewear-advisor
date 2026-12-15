@@ -7,6 +7,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
   routes: [
     { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+    { path: '/plans', name: 'plans', component: () => import('@/views/PlansView.vue') },
     { path: '/advisor', name: 'advisor', component: () => import('@/views/AdvisorView.vue') },
     { path: '/advisor/hasil', name: 'advisor-results', component: () => import('@/views/AdvisorResultsView.vue') },
     { path: '/frames', name: 'frames', component: () => import('@/views/FramesView.vue') },

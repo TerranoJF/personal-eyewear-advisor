@@ -85,7 +85,8 @@ npm run build
 | URL | Fungsi |
 |---|---|
 | `/` | Beranda dan produk pilihan |
-| `/advisor` | Foto atau contoh wajah dan preferensi rekomendasi |
+| `/plans` | Perbandingan fitur Free dan PRO serta akses upgrade |
+| `/advisor` | Bentuk wajah manual, foto/contoh opsional, dan preferensi rekomendasi |
 | `/advisor/hasil` | Hasil rekomendasi dan rincian skor; ekspor PDF serta penyesuaian preferensi hanya untuk PRO |
 | `/frames` | Katalog, pencarian, filter, dan pengurutan |
 | `/frames/:id` | Detail frame |
@@ -96,6 +97,7 @@ npm run build
 
 Halaman dimuat secara lazy melalui Vue Router. Dropdown bersama memakai `BaseSelect`; layout admin menyesuaikan ukuran layar dan sidebar desktop dapat dibuka atau ditutup.
 Panel akun Free/PRO ada di kanan atas navigasi. Login dan pendaftaran pengguna memakai Google; akun dibuat otomatis pada login pertama. Akun Free dapat membuka checkout Snap Sandbox PRO Rp25.000/30 hari setelah Client Key frontend dan Server Key backend dikonfigurasi.
+Perbandingan paket tersedia di halaman `/plans`, tautan navbar, dan panel akun. Halaman Home menampilkan ringkasan paket; fitur PRO yang terkunci di halaman hasil membuka modal penjelas dengan tautan ke perbandingan.
 
 ## Alur data
 

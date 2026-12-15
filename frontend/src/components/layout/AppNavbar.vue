@@ -28,6 +28,7 @@ let paymentPollGeneration = 0
 const links = [
   { to: '/', label: 'Beranda', exact: true },
   { to: '/frames', label: 'Katalog Frame' },
+  { to: '/plans', label: 'Paket PRO' },
 ]
 
 function loadGoogleIdentity(): Promise<void> {
@@ -202,16 +203,24 @@ function handlePointerMove(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.clientY <= 12) showNavbar()
 }
 
+function handleOpenAccount() {
+  showNavbar()
+  open.value = false
+  accountOpen.value = true
+}
+
 onMounted(() => {
   lastScrollY = window.scrollY
   void auth.restore()
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('pointermove', handlePointerMove, { passive: true })
+  window.addEventListener('pea:open-account', handleOpenAccount)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleScroll)
   window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('pea:open-account', handleOpenAccount)
 })
 </script>
 
@@ -265,6 +274,7 @@ onBeforeUnmount(() => {
               <p v-if="isPro" class="text-xs text-muted">Aktif sampai {{ formatPremiumUntil(user.premium_until) }}</p>
               <p v-else class="text-xs text-muted">Akses Premium belum tersedia.</p>
             </div>
+            <RouterLink to="/plans" class="mt-3 block rounded-lg border border-line px-3 py-2.5 text-center text-sm font-medium hover:bg-sand" @click="accountOpen = false">Bandingkan paket Free & PRO</RouterLink>
             <div v-if="!isPro" class="mt-3 rounded-lg border border-line p-3">
               <p class="font-semibold">PRO · Rp25.000 / 30 hari</p>
               <p class="mt-1 text-xs text-muted">Pembayaran aman melalui Midtrans Sandbox.</p>
@@ -286,6 +296,7 @@ onBeforeUnmount(() => {
               <p class="font-semibold">PRO · Rp25.000 / 30 hari</p>
               <p class="mt-1 text-xs text-muted">Masuk dengan Google untuk melanjutkan pembayaran.</p>
             </div>
+            <RouterLink to="/plans" class="mt-3 block text-center text-sm font-medium text-brown hover:underline" @click="accountOpen = false">Bandingkan paket Free & PRO</RouterLink>
             <div ref="googleButton" class="mt-4 flex min-h-10 justify-center" />
             <p v-if="!USE_API" class="mt-3 text-xs text-brown-dark">Login Google membutuhkan backend aktif.</p>
             <p v-else-if="!googleClientId" class="mt-3 text-xs text-brown-dark">Login Google belum dikonfigurasi. Atur VITE_GOOGLE_CLIENT_ID di frontend.</p>

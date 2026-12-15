@@ -6,6 +6,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import GlassesArt from '@/components/product/GlassesArt.vue'
 import SmartImage from '@/components/ui/SmartImage.vue'
 import { useAdvisor } from '@/composables/useAdvisor'
+import ProFeatureModal from '@/components/account/ProFeatureModal.vue'
 import { BUDGETS, COLORS, FACE_SHAPES, STYLES, USAGES, colorHex, joinLabels, labelOf } from '@/data/categories'
 import { mainImage, rupiah } from '@/data/format'
 import { partDetails, recommend } from '@/services/recommend'
@@ -36,6 +37,7 @@ const exploreUsages = USAGES.filter((u) => ['kantor', 'harian', 'layar', 'olahra
 function toggleUsage(u: Usage) { const a = draft.value.usages; const i = a.indexOf(u); i >= 0 ? a.splice(i, 1) : a.push(u) }
 function resetDraft() { if (prefs.value) draft.value = { usages: [...prefs.value.usages], style: prefs.value.style, color: prefs.value.color, budget: prefs.value.budget } }
 const applied = ref(false)
+const lockedFeature = ref<'preferences' | 'pdf' | null>(null)
 function apply() {
   if (!isPro.value || !prefs.value || !draft.value.usages.length) return
   prefs.value = { ...prefs.value, ...draft.value, usages: [...draft.value.usages] }
@@ -241,7 +243,7 @@ const print = () => { if (isPro.value) window.print() }
             <p class="mt-2 max-w-xl text-sm text-muted">Coba kombinasi gaya dan dapatkan rekomendasi tambahan. Fitur ini terkunci untuk akun Free.</p>
           </div>
         </div>
-        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Daftar & Upgrade ke PRO</span>
+        <button class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:bg-ink/90" @click="lockedFeature = 'preferences'"><AppIcon name="lock" :size="14" />Lihat manfaat PRO</button>
       </section>
 
       <section v-if="isPro" class="no-print panel mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
@@ -257,9 +259,10 @@ const print = () => { if (isPro.value) window.print() }
             <p class="mt-2 max-w-xl text-sm text-muted">Simpan laporan rekomendasi, rincian skor, spesifikasi, dan alternatif sebagai PDF. Fitur ini tersedia untuk akun PRO.</p>
           </div>
         </div>
-        <span class="inline-flex shrink-0 items-center rounded-lg border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">Daftar & Upgrade ke PRO</span>
+        <button class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-ink px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:bg-ink/90" @click="lockedFeature = 'pdf'"><AppIcon name="lock" :size="14" />Lihat manfaat PRO</button>
       </section>
     </div>
+    <ProFeatureModal v-if="lockedFeature" :feature="lockedFeature" @close="lockedFeature = null" />
   </div>
   <div v-else class="container-page py-20"><BaseButton @click="router.push({ name: 'advisor' })">Mulai konsultasi</BaseButton></div>
 </template>
